@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>舞台機構シミュレーター v2.13</title>
+<title>舞台機構シミュレーター v2.14</title>
 <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
 <style>
 :root{
@@ -152,7 +152,7 @@ button,input,select{font:inherit}
 @media (orientation:portrait) and (max-width:1024px){
   html,body{overscroll-behavior:none}
   .topbar{height:92px;display:block;padding:4px 5px;overflow:hidden}
-  .tab-strip{height:39px;display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr));gap:3px;width:100%;max-width:none;min-width:0;flex:none}
+  .tab-strip{height:39px;display:grid;grid-template-columns:repeat(6,minmax(max-content,1fr));gap:3px;width:100%;max-width:none;min-width:0;flex:none}
   .tab-btn{width:100%;height:36px;min-width:max-content;max-width:none;flex:none;padding:0 3px;font-size:11px}
   .top-utility-strip{height:45px;margin:0;padding-top:4px;display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
   .top-utility-strip>*{flex:0 0 auto}
@@ -360,7 +360,7 @@ button,input,select{font:inherit}
 
 /* v59: coarse-pointer landscape startup layout. Keep the tab row visible even when utility controls are wide. */
 html.tablet-landscape .topbar{height:92px;display:block;padding:4px 5px;overflow:hidden}
-html.tablet-landscape .tab-strip{height:39px;display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr));gap:3px;width:100%;max-width:none;min-width:0;flex:none}
+html.tablet-landscape .tab-strip{height:39px;display:grid;grid-template-columns:repeat(6,minmax(max-content,1fr));gap:3px;width:100%;max-width:none;min-width:0;flex:none}
 html.tablet-landscape .tab-btn{width:100%;height:36px;min-width:max-content;max-width:none;flex:none;padding:0 3px;font-size:11px}
 html.tablet-landscape .top-utility-strip{height:45px;margin:0;padding-top:4px;display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 html.tablet-landscape .top-utility-strip>*{flex:0 0 auto}
@@ -372,7 +372,7 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
 /* v2.1: layout is correct on the first landscape paint, without waiting for rotation. */
 @media (orientation:landscape) and (any-pointer:coarse){
 .topbar{height:92px;display:block;padding:4px 5px;overflow:hidden}
-.tab-strip{height:39px;display:grid;grid-template-columns:repeat(5,minmax(max-content,1fr));gap:3px;width:100%;max-width:none;min-width:0;flex:none}
+.tab-strip{height:39px;display:grid;grid-template-columns:repeat(6,minmax(max-content,1fr));gap:3px;width:100%;max-width:none;min-width:0;flex:none}
 .tab-btn{width:100%;height:36px;min-width:max-content;max-width:none;flex:none;padding:0 3px;font-size:11px}
 .top-utility-strip{height:45px;margin:0;padding-top:4px;display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
 .top-utility-strip>*{flex:0 0 auto}
@@ -445,6 +445,38 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
  .cue-head{height:34px}
  .cue-left button{white-space:normal;line-height:1.15;padding:2px}
 }
+/* 運転解析 */
+#analysis{overflow:auto;background:#171e22;color:#eef4f6}
+.analysis-wrap{max-width:1560px;margin:auto;padding:12px 16px 32px}
+#analysis h2,#analysis h3{margin:6px 8px 6px 0;font-size:16px}
+#analysis p{font-size:12px;color:#b5c5cc;line-height:1.6;margin:6px 0 12px}
+#analysis #aError{color:#ffb698;white-space:pre-line}
+.a-row{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:8px 0;font-size:13px}
+.a-row label{display:inline-flex;align-items:center;gap:4px;max-width:100%}
+.a-row :is(input,button,select){font:inherit;border:1px solid #566872;color:#f3f7fa;background:#26333b;border-radius:4px;padding:6px;max-width:100%;min-width:0}
+.a-row select{max-width:min(270px,78vw)}
+.a-row button{cursor:pointer;min-height:32px}
+.a-row button:hover,#aPlay,#aExport,#aFind{background:#006fad}
+.a-row button:disabled{opacity:.45;cursor:default}
+.a-row input[type=number]{width:98px}
+#aSeek{flex:1;min-width:130px;accent-color:#4ed5ff}
+#aPlot{position:relative;background:#0d1419;border-radius:5px;overflow:hidden}
+#aChart{display:block;width:100%;height:clamp(210px,32vh,380px);cursor:crosshair}
+#aCursor{position:absolute;top:24px;bottom:30px;width:1px;background:white;pointer-events:none}
+#aLegend label{font-weight:bold}
+.a-table{overflow:auto;max-height:44vh}
+.a-table table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.a-table :is(td,th){padding:7px 10px;text-align:right;border-bottom:1px solid #34434b}
+.a-table th{position:sticky;top:0;background:#23475c;color:white}
+.a-table :is(td,th):first-child{text-align:left;position:sticky;left:0;background:#21323c}
+.a-table th:first-child{z-index:1}
+.a-table td:nth-child(3),.a-table td:nth-child(5){color:#77e3ff}
+@media(max-width:680px){.analysis-wrap{padding:6px}.tab-strip{overflow-x:auto}.a-row{gap:5px}#analysis select{font-size:12px}}
+#aSection summary{cursor:pointer;color:#9de1fd;font-size:13px;padding:7px 0}
+#aSection{overflow:auto;margin:5px 0}
+#aStage{min-width:800px;height:320px;background:#f8f8f6;color:#111}
+
+
 </style>
 </head>
 <body>
@@ -452,6 +484,7 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
   <div class="tab-strip">
     <button class="tab-btn active" data-tab="monitor">断面モニタ</button>
     <button class="tab-btn" data-tab="cue">CUE</button>
+    <button class="tab-btn" data-tab="analysis">運転解析</button>
     <button class="tab-btn" data-tab="settings">装置設定</button>
     <button class="tab-btn" data-tab="initial">初期位置</button>
     <button class="tab-btn" data-tab="shakuCalc">尺計算</button>
@@ -465,7 +498,7 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
       <button id="openIoBtn" class="file-btn primary-io">入出力</button>
       <button id="wakeLockBtn" class="file-btn wake-lock-btn" type="button" aria-pressed="false" title="画面の自動消灯を防止">消灯防止 OFF</button>
     </div>
-    <div id="saveState" role="status" class="save-state">保存済み</div><div class="app-title">舞台機構シミュレーター v2.13</div>
+    <div id="saveState" role="status" class="save-state">保存済み</div><div class="app-title">舞台機構シミュレーター v2.14</div>
   </div>
 </div>
 
@@ -574,6 +607,42 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
   </div>
 </section>
 
+<section id="analysis" class="tab">
+ <div class="analysis-wrap">
+  <div class="a-row"><h2>運転解析</h2><label>開始CUE <select id="aCue"></select></label>
+   <button id="aNext">＋ 次のCUE</button><button id="aReset">単独に戻す</button>
+   <button id="aCompare">GO設定を記憶</button><button id="aSwap" disabled>記憶した設定と交換</button>
+  </div>
+  <p>GO時刻は先頭CUEからの経過秒です。記憶したGO設定はこの画面での比較用で、公演データの変更や再読込で解除されます。</p>
+  <div id="aSchedule" class="a-row"></div>
+  <p id="aError" role="alert"></p>
+  <div id="aBody">
+   <div class="a-row"><select id="aMetric" aria-label="グラフの種類"><option value="pos">バトン位置（mm）</option><option value="floor">床から吊物下端（mm）</option><option value="speed">瞬間速度（mm/s）</option><option value="gap">高低差 A − B（mm）</option></select>
+    <label>A <select id="aFirst"></select></label><label>B <select id="aSecond"></select></label>
+    <button id="aAll">運転装置を全選択</button><button id="aPair">A・Bのみ</button>
+   </div>
+   <div id="aLegend" class="a-row"></div>
+   <div id="aPlot"><canvas id="aChart" aria-label="経過時間グラフ。クリックで時刻を選択"></canvas><i id="aCursor"></i></div>
+   <div class="a-row"><button id="aPlay">再生</button><button id="aBack">−0.1秒</button><button id="aForward">＋0.1秒</button>
+    <label>経過 <input type="number" min="0" step="0.1" id="aTime" value="0"> 秒</label>
+    <input type="range" id="aSeek" min="0" step="any" value="0" aria-label="経過秒数"><output id="aEnd"></output>
+   </div>
+   <div class="a-row"><strong>逆引き</strong><select id="aQuery" aria-label="逆引き条件"><option value="floor">Aの床上距離が指定値</option><option value="pos">Aの位置が指定値</option><option value="cross">A・Bが同じ高さ</option><option value="near">A・Bの高低差が最小</option><option value="bottom">吊物下端の高低差が最小</option><option value="stop">A停止時のB位置</option></select>
+   <label id="aTargetLabel"><input id="aTarget" type="number" value="2000"> mm</label><button id="aFind">検索</button><span id="aResult" role="status"></span></div>
+   <details id="aSection"><summary>この時刻の舞台断面</summary><div class="stage-canvas" id="aStage"></div></details>
+   <p id="aDifference"></p>
+   <div class="a-table" id="aStatus"></div>
+   <h3>運転ごとの到達速度と移動距離</h3>
+   <div class="a-table" id="aStats"></div>
+   <p>速度はシミュレーション上の位置変化から算出した絶対値です。平均は待ち時間を除きます。吊物高さ未設定の床上距離は「—」です。</p>
+  </div>
+  <div class="a-row"><strong>CSV書出</strong>
+   <select id="aFile" aria-label="CSVの種類"><option value="stats">運転解析</option><option value="series">時系列（0.1秒）</option><option value="positions">全CUE終了位置</option><option value="floors">全CUE床上距離</option><option value="history">装置Aの運転履歴</option><option value="diff">変更差分（比較元JSON選択）</option></select>
+   <button id="aExport">CSV書出</button><input id="aOld" type="file" accept=".json" hidden>
+  </div>
+  <p>運転解析・時系列は上のGO設定を使用。時系列はチェックした装置が対象です。全CUEと履歴は各CUEの完了後に次を開始する条件です。</p>
+ </div>
+</section>
 <section id="settings" class="tab">
   <div class="settings-shell">
     <aside class="device-list"><h3>装置</h3><div id="deviceList"></div><details id="otherPermanentGroup"><summary>その他の常設装置</summary><div id="otherPermanentList"></div></details></aside>
@@ -1000,6 +1069,7 @@ function persistProject(){
   }
   localStorage.setItem(KEY,raw);
   lastStored=raw;
+  if(document.getElementById('analysis').classList.contains('active'))queueMicrotask(()=>analysisView.open());
   saveState.title='';
   if(typeof saveState!=='undefined'){saveState.textContent='保存済み';saveState.classList.remove('saving','error')}
   return true;
@@ -2011,7 +2081,7 @@ function cueDuration(cue,index){
 function motionPos(start,end,speed,acc,dec,t){
  const sign=end>=start?1:-1,D=Math.abs(end-start);
  if(D===0)return end;
- speed=Math.max(1,speed);acc=Math.max(0,acc);dec=Math.max(0,dec);
+ speed=Math.max(Number.EPSILON,speed);acc=Math.max(0,acc);dec=Math.max(0,dec);
  const dA=speed*acc/2,dD=speed*dec/2,dC=Math.max(0,D-dA-dD);
  const tC=dC/speed,total=acc+tC+dec;
  if(t<=0)return start;if(t>=total)return end;
@@ -2036,7 +2106,8 @@ function runPositionAt(r,start,t){
    const dC=Math.max(0,D-dA-dD);
    const physical=FIXED_ACC+dC/fixedSpeed+FIXED_DEC;
    const scaled=vr.total>0?lt*physical/vr.total:lt;
-   return motionPos(start,end,fixedSpeed,FIXED_ACC,FIXED_DEC,scaled);
+   const peak=Math.min(fixedSpeed,2*D/(FIXED_ACC+FIXED_DEC));
+   return motionPos(start,end,peak,FIXED_ACC,FIXED_DEC,scaled);
  }
 
  const v1=+r.speed,acc=+r.acc,dec=+r.dec;
@@ -2189,10 +2260,10 @@ function runtimeMotionHasWork(m,virtualNow){
  if(m.hold)return false;
  return virtualNow<m.endStamp-(isTwoPositionMotion(m)?0:0.01);
 }
-function runtimePositions(virtualNow=liveVirtualNow()){
- if(!liveSession)return null;
- const p={...liveSession.basePositions};
- liveSession.motions.forEach((m,id)=>{p[id]=runtimeMotionPosition(m,virtualNow)});
+function runtimePositions(virtualNow=liveVirtualNow(),session=liveSession){
+ if(!session)return null;
+ const p={...session.basePositions};
+ session.motions.forEach((m,id)=>{p[id]=runtimeMotionPosition(m,virtualNow)});
  return p;
 }
 function runtimeDeviceActive(id,virtualNow=liveVirtualNow()){
@@ -2231,7 +2302,7 @@ function prepareRuntimeCue(index,cueGoStamp,session=null){
  const q=cues[index];
  if(!q||isMemoEntry(q))return {ok:false,errors:[{device:'CUE',msg:'再生できるCUEではありません'}]};
  const counts=cueDeviceCounts(index),errors=[],entries=[];
- const basePositions=session?runtimePositions(cueGoStamp):positionBeforeCue(index);
+ const basePositions=session?runtimePositions(cueGoStamp,session):positionBeforeCue(index);
  (q.runs||[]).forEach((r,ri)=>{
    const id=String(r.device??'');
    if((counts.get(id)||0)>1){errors.push({index:ri,device:id,msg:'同一CUE内で同じ機器が重複しています'});return}
@@ -2322,10 +2393,9 @@ function mmToY(mm,h){const top=48,bottom=18,max=21550;return top+(max-mm)/max*(h
 function renderStage(t=0){
  const c=document.getElementById('stageCanvas');
  sizeStageCanvas();
- const w=c.clientWidth,h=c.clientHeight;
- if(!w||!h)return;
+ if(!c.clientWidth||!c.clientHeight)return;
  const runtimeNow=liveSession?liveVirtualNow():null;
- const p=liveSession?runtimePositions(runtimeNow):positionsAt(selectedCue,t);livePositions=p;c.innerHTML='';
+ const p=liveSession?runtimePositions(runtimeNow):positionsAt(selectedCue,t);livePositions=p;
  const stageStartState=positionStateBeforeCue(selectedCue);
  const activeCue=cues[selectedCue];
  const preferredLabelForDevice=id=>{
@@ -2337,6 +2407,14 @@ function renderStage(t=0){
    }
    return stageStartState.labels[id]||null;
  };
+ const isActive=id=>liveSession?runtimeDeviceActive(id,runtimeNow):(activeCue.runs||[]).some(r=>r.device===id);
+ drawSection(c,p,isActive,preferredLabelForDevice);
+ updateMonitorRunLive(t);
+ renderStatus();
+}
+function drawSection(c,p,isActive,preferredLabelForDevice){
+ const w=c.clientWidth,h=c.clientHeight;
+ c.innerHTML='';
  for(const r of [{label:'',v:21550,cls:''},{label:'',v:8820,cls:'fly'},{label:'',v:0,cls:''}]){
   const y=mmToY(r.v,h),line=document.createElement('div');line.className='ref-line '+r.cls;line.style.top=y+'px';c.appendChild(line);
   if(r.label){const lab=document.createElement('div');lab.className='ref-label';lab.style.top=y+'px';lab.textContent=r.label;c.appendChild(lab);}
@@ -2354,7 +2432,7 @@ function renderStage(t=0){
  c.appendChild(proc);
  sectionDevices().forEach((d,i)=>{
   const x=xMap[d.id];
-  const active=liveSession?runtimeDeviceActive(d.id,runtimeNow):(cues[selectedCue].runs||[]).some(r=>r.device===d.id);
+  const active=isActive(d.id);
   const dl=document.createElement('div');dl.className='dev-label';dl.style.left=x+'px';dl.textContent=d.id;c.appendChild(dl);
   const pos=p[d.id]??initialPosition(d),y=mmToY(pos,h);
 
@@ -2413,8 +2491,6 @@ function renderStage(t=0){
     item.title=`${d.id} ${d.itemName||'吊り物'}\n位置 ${Math.round(pos)} mm\nラベル ${currentLabelName(d,pos,preferredLabelForDevice(d.id))}\n床まで ${clearance==null?'—':Math.round(clearance)+' mm'}`;c.appendChild(item);
   }
  });
- updateMonitorRunLive(t);
- renderStatus();
 }
 function renderStatus(){}
 function updateMonitorValidation(){
@@ -3258,6 +3334,7 @@ document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{
    renderMonitorCueBrowser();renderStage(+seek.value||0);
  },0);
  if(b.dataset.tab==='cue'){renderCueList();renderCueEditor()}
+ if(b.dataset.tab==='analysis')analysisView.open();else analysisView.pause();
  if(b.dataset.tab==='initial')renderInitialBulk();
  if(b.dataset.tab==='settings'){renderDeviceList();renderSettings();}
 });
@@ -3357,6 +3434,467 @@ importJsonFile.onchange=async e=>{
 
 load();devices.forEach(d=>{if(!Number.isFinite(+d.initialPosition))d.initialPosition=+d.machineMax;const lo=+d.machineMin,hi=+d.machineMax;if(Number.isFinite(lo)&&Number.isFinite(hi))d.initialPosition=Math.max(lo,Math.min(hi,+d.initialPosition));if(!d.displayColor)d.displayColor=d.type==='curtain'?'#b51f2e':'#707780';if(d.displayOpacity==null)d.displayOpacity=1});lastProjectContent=projectContent();refreshProjectInfo();renderDeviceList();renderSettings();renderInitialBulk();renderCueList();selectCue(Math.min(2,cues.length-1));
 updateWakeLockButton();if(wakeLockWanted)setTimeout(()=>acquireWakeLock(false),0);
+// Each segment is a constant-acceleration interval on the monitor's clock.
+function analysisPhases(m){
+ if(m.hold)return [];
+ const r=m.run,d=dev(r.device),v=validateRun(r,m.start);
+ const fixed=d.type==='constant',two=!fixed&&r.use2;
+ const acc=fixed?FIXED_ACC:+r.acc,dec=fixed?FIXED_DEC:+r.dec;
+ const first=fixed?fixedDeviceSpeed(d):+r.speed;
+ const second=two?+r.speed2:first;
+ const cruise=two?v.tBase:Math.max(0,v.D/first-(acc+dec)/2);
+ const durations=[acc,cruise,two?v.tTransRaw:0,two?v.tV2:0,dec];
+ const physical=durations.reduce((sum,x)=>sum+x,0);
+ const ratio=physical/v.total;
+ const peak=fixed?Math.min(first,2*v.D/(acc+dec)):first;
+ const speeds=two?[0,first,first,second,second,0]:[0,peak,peak,peak,peak,0];
+ const phases=[];
+ let t=m.takeoverStamp/1000;
+ durations.forEach((duration,i)=>{
+   if(duration<=0)return;
+   const end=t+duration/ratio;
+   phases.push({start:t,end,from:speeds[i]*ratio,to:speeds[i+1]*ratio,
+     label:['加速','定速','変速','定速','減速'][i],setting:i>=3?second:first});
+   t=end;
+ });
+ return phases;
+}
+function analysisPlan(schedule){
+ let session=null;
+ const commands=[],tracks=new Map();
+ for(const {index,time} of schedule){
+   const item=cues[index];
+   const issues=session?[]:cueValidation(index);
+   const prep=issues.length?{ok:false,errors:issues}:prepareRuntimeCue(index,time*1000,session);
+   if(!prep.ok)throw new Error('CUE '+item.number+' ｜ '+prep.errors.map(e=>e.device+' '+e.msg).join(' ／ '));
+   session=commitRuntimeCue(index,time*1000,prep,session);
+   for(const entry of prep.entries){
+     const m=entry.motion,id=entry.device;
+     const command={id,number:item.number,time,m,phases:analysisPhases(m),start:m.takeoverStamp/1000,end:m.endStamp/1000};
+     if(!tracks.has(id))tracks.set(id,[]);
+     const track=tracks.get(id);
+     // A later GO can supersede an earlier command before its delay expires.
+     for(let j=track.length-1;j>=0;j--){
+       if(track[j].end<=command.start)continue;
+       track[j].end=Math.max(track[j].start,command.start);
+       track[j].cut=true;
+     }
+     track.push(command);
+     commands.push(command);
+   }
+ }
+ const end=commands.reduce((max,c)=>c.cut&&c.end===c.start?max:Math.max(max,c.end),Math.max(.1,schedule.at(-1).time));
+ if(!Number.isFinite(end))throw new Error('GO時刻と運転時間を確認してください。');
+ const boundaries=new Set([0,end]);
+ for(const c of commands){
+   for(const phase of c.phases){
+     if(phase.start>=c.end)break;
+     boundaries.add(phase.start);
+     boundaries.add(Math.min(phase.end,c.end));
+   }
+ }
+ return {schedule,session,commands,tracks,end,breaks:[...boundaries].sort((a,b)=>a-b)};
+}
+function phaseSpeed(p,t){
+ return p.from+(p.to-p.from)*Math.max(0,Math.min(1,(t-p.start)/(p.end-p.start)));
+}
+function analysisPoint(plan,id,t){
+ const track=plan.tracks.get(id)||[];
+ const c=track.findLast(x=>x.start<=t&&!(x.cut&&x.start===x.end));
+ const pos=c?runtimeMotionPosition(c.m,t*1000):plan.session.basePositions[id];
+ const phase=c&&t<c.end?c.phases.find(p=>t<p.end):null;
+ const pending=track.findLast(x=>x.time<=t&&x.start>t&&(!x.cut||x.end>x.start));
+ const speed=phase?phaseSpeed(phase,t):0;
+ return {pos,floor:hangingBottomMM(dev(id),pos),speed,setting:phase?.setting??pending?.phases[0]?.setting??c?.phases.at(-1)?.setting??'—',
+   state:phase?(c.m.run.target>c.m.start?'上昇 ':'下降 ')+phase.label:pending?'遅延':c?'完了':'待機',
+   remaining:Math.max(0,(pending||c)?.end-t||0)};
+}
+const analysisHeader=['CUE','装置','吊物','GO秒','開始秒','終了秒','状態','設定mm/s','2速度mm/s','最高mm/s','平均mm/s','運転秒','移動mm','加速秒','加速mm','定速秒','定速mm','変速秒','変速mm','減速秒','減速mm'];
+function analysisStats(c){
+ const parts={'加速':[0,0],'定速':[0,0],'変速':[0,0],'減速':[0,0]};
+ let peak=0,distance=0;
+ for(const p of c.phases){
+   const stop=Math.min(c.end,p.end),dt=stop-p.start;
+   if(dt<=0)break;
+   const speed=phaseSpeed(p,stop),delta=dt*(p.from+speed)/2;
+   peak=Math.max(peak,p.from,speed);
+   distance+=delta;
+   parts[p.label][0]+=dt;
+   parts[p.label][1]+=delta;
+ }
+ const duration=c.end-c.start;
+ const canceled=c.cut&&!duration;
+ return [c.number,c.id,dev(c.id).itemName,c.time,canceled?null:c.start,canceled?null:c.end,
+   canceled?'開始前取消':c.cut?'割込終了':c.m.hold?'位置保持':'完了',c.phases[0]?.setting??null,
+   isTwoPositionMotion(c.m)?+c.m.run.speed2:null,peak,duration?distance/duration:0,duration,distance,...Object.values(parts).flat()];
+}
+// On each joint phase interval the difference in height is quadratic.
+// Include its vertex so a tangency or a second crossing is not missed.
+function analysisRoots(plan,value,minimum){
+ const hits=[];
+ let best={time:0,gap:Infinity};
+ function inspect(t){
+   const gap=Math.abs(value(t));
+   if(gap<best.gap-1e-7)best={time:t,gap};
+   if(gap<1e-6&&(!hits.length||t-hits.at(-1)>1e-6))hits.push(t);
+ }
+ inspect(0);
+ for(let i=1;i<plan.breaks.length;i++){
+   const a=plan.breaks[i-1],b=plan.breaks[i];
+   const left=value(a),right=value(b),mid=value((a+b)/2);
+   if(Math.max(Math.abs(left),Math.abs(right),Math.abs(mid))<1e-7)continue;
+   const k=2*(left+right-2*mid),vertex=(k+left-right)/(2*k);
+   const points=vertex>0&&vertex<1?[a,a+vertex*(b-a),b]:[a,b];
+   for(let j=1;j<points.length;j++){
+     let lo=points[j-1],hi=points[j];
+     const initial=value(lo);
+     if(initial*value(hi)<0){
+       for(let n=0;n<48;n++){
+         const t=(lo+hi)/2;
+         if(value(t)*initial>0)lo=t;else hi=t;
+       }
+       inspect((lo+hi)/2);
+     }
+     inspect(points[j]);
+   }
+ }
+ return minimum?[best.time]:hits;
+}
+const analysisView=(()=>{
+ const el=name=>document.getElementById('a'+name);
+ const palette=['#58d8ff','#ffc065','#86e29a','#fb8fa8','#bfadff','#ffffff','#38e3c0'];
+ let savedSchedule=null;
+ let plan,selected=[],schedule=[],time=0,frame=0,source,anchor;
+ const fmt=x=>typeof x==='number'?csvNumber(x,3):x??'—';
+ const deviceName=id=>[id,dev(id)?.itemName].filter(Boolean).join(' ');
+ function table(name,heads,rows){
+   const cells=(row,tag)=>'<tr>'+row.map(x=>'<'+tag+'>'+escapeHtml(fmt(x))+'</'+tag+'>').join('')+'</tr>';
+   el(name).innerHTML='<table><thead>'+cells(heads,'th')+'</thead><tbody>'+rows.map(row=>cells(row,'td')).join('')+'</tbody></table>';
+ }
+ function pause(){
+   cancelAnimationFrame(frame);
+   frame=0;
+   el('Play').textContent='再生';
+ }
+ function ids(){
+   const pair=[el('First').value,el('Second').value];
+   return [...new Set([...pair,...selected].filter(Boolean))];
+ }
+ function show(t){
+   if(!plan)return;
+   time=Math.max(0,Math.min(plan.end,t));
+   el('Seek').value=time;
+   el('Time').value=fmt(time);
+   el('Cursor').style.left=(62+(el('Chart').clientWidth-78)*time/plan.end)+'px';
+   if(el('Section').open){
+     const positions={...plan.session.basePositions};
+     const active=new Set();
+     for(const id of plan.tracks.keys()){
+       const point=analysisPoint(plan,id,time);
+       positions[id]=point.pos;
+       if(point.speed>0)active.add(id);
+     }
+     drawSection(el('Stage'),positions,id=>active.has(id),()=>null);
+   }
+   const a=analysisPoint(plan,el('First').value,time);
+   const b=analysisPoint(plan,el('Second').value,time);
+   el('Difference').textContent='A − B　バトン高低差 '+fmt(a.pos-b.pos)+' mm　｜　吊物下端の差 '+(a.floor==null||b.floor==null?'—':fmt(a.floor-b.floor)+' mm');
+   const rows=ids().map(id=>{
+     const p=analysisPoint(plan,id,time);
+     return [deviceName(id),p.pos,p.floor,p.setting,p.speed,p.state,p.remaining];
+   });
+   table('Status',['装置・吊物','位置 mm','床上 mm','設定 mm/s','瞬間 mm/s','状態','残り 秒'],rows);
+ }
+ function jump(t){pause();show(t)}
+ function plot(){
+   if(!plan)return;
+   const canvas=el('Chart'),w=canvas.clientWidth,h=canvas.clientHeight;
+   if(w<90||!h)return;
+   const scale=window.devicePixelRatio||1;
+   canvas.width=w*scale;canvas.height=h*scale;
+   const ctx=canvas.getContext('2d');
+   ctx.scale(scale,scale);
+   const metric=el('Metric').value,a=el('First').value,b=el('Second').value;
+   const times=new Set(plan.breaks);
+   for(let i=0;i<=w;i++)times.add(plan.end*i/w);
+   const sorted=[...times].sort((x,y)=>x-y);
+   let low=0,high=0;
+   const lines=(metric==='gap'?[a]:selected).map((id,i)=>{
+     const data=[];
+     for(const t of sorted){
+       const p=analysisPoint(plan,id,t);
+       const v=metric==='gap'?p.pos-analysisPoint(plan,b,t).pos:p[metric];
+       if(v==null)continue;
+       low=Math.min(low,v);high=Math.max(high,v);
+       data.push([t,v]);
+     }
+     return {data,color:palette[i%palette.length]};
+   });
+   if(low===high)high++;
+   const x=t=>62+(w-78)*t/plan.end,y=v=>h-30-(h-54)*(v-low)/(high-low);
+   ctx.font='11px sans-serif';ctx.fillStyle='#bfd0d9';ctx.textAlign='right';
+   for(let i=0;i<=4;i++){
+     const v=low+(high-low)*i/4;
+     ctx.fillText(String(Math.round(v*10)/10),57,y(v)+4);
+     ctx.fillStyle='#273640';ctx.fillRect(62,y(v),w-78,1);ctx.fillStyle='#bfd0d9';
+   }
+   const ticks=Math.max(2,Math.floor((w-78)/85));
+   for(let i=0;i<=ticks;i++){
+     const t=plan.end*i/ticks;
+     ctx.fillText(fmt(t)+'s',x(t)+8,h-9);
+   }
+   ctx.textAlign='left';
+   for(const go of schedule){
+     ctx.fillStyle='#587384';ctx.fillRect(x(go.time),18,1,h-48);
+     ctx.fillStyle='#c6d8e6';ctx.fillText(cues[go.index].number,x(go.time)+3,14);
+   }
+   for(const {data,color} of lines){
+     ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();
+     for(const [t,v] of data)ctx.lineTo(x(t),y(v));
+     ctx.stroke();
+   }
+   if(!lines.some(line=>line.data.length))ctx.fillText('表示できるデータがありません',70,h/2);
+   show(time);
+ }
+ function legend(){
+   const box=el('Legend');
+   box.replaceChildren();
+   const choices=[...new Set([...plan.tracks.keys(),...ids()])];
+   for(const id of choices){
+     const label=document.createElement('label'),check=document.createElement('input');
+     check.type='checkbox';check.checked=selected.includes(id);
+     if(check.checked)label.style.color=palette[selected.indexOf(id)%palette.length];
+     check.onchange=()=>{
+       selected=check.checked?[...selected,id]:selected.filter(x=>x!==id);
+       legend();
+     };
+     label.append(check,deviceName(id));
+     box.append(label);
+   }
+   box.hidden=el('Metric').value==='gap';
+   box.style.display=box.hidden?'none':'';
+   plot();
+ }
+ function compute(keep=false){
+   const pair=[el('First').value,el('Second').value];
+   pause();plan=null;time=0;
+   el('Error').textContent='';
+   el('Result').replaceChildren();
+   el('Body').hidden=true;
+   try{
+     if(schedule.some((g,i)=>!Number.isFinite(g.time)||g.time<0||(i&&g.time<schedule[i-1].time)))throw new Error('GO時刻は先頭からの経過秒で、前のCUE以降を指定してください。');
+     plan=analysisPlan(schedule);
+     const moving=[...plan.tracks.keys()];
+     const available=selectableDevices().map(d=>d.id);
+     const choices=[...new Set([...moving,...available])];
+     for(const [i,name] of ['First','Second'].entries()){
+       el(name).replaceChildren(...choices.map(id=>new Option(deviceName(id),id)));
+       el(name).value=keep&&choices.includes(pair[i])?pair[i]:choices[i]||choices[0];
+     }
+     if(!keep||!selected.length)selected=moving.length?moving:[choices[0]];
+     el('Seek').max=el('Time').max=plan.end;
+     el('End').textContent='/ '+fmt(plan.end)+' 秒';
+     el('Body').hidden=false;
+     table('Stats',analysisHeader,plan.commands.map(analysisStats));
+     legend();
+   }catch(e){el('Error').textContent=e.message}
+ }
+ function scheduleRows(){
+   el('Schedule').replaceChildren();
+   for(const [i,go] of schedule.entries()){
+     const label=document.createElement('label');
+     label.textContent='CUE '+cues[go.index].number+' GO ';
+     const input=document.createElement('input');
+     input.type='number';input.step='0.1';input.min=0;input.value=go.time;input.disabled=i===0;
+     input.onchange=()=>{go.time=input.valueAsNumber;compute(true)};
+     label.append(input,'秒');
+     el('Schedule').append(label);
+   }
+   if(schedule.length>1){
+     const remove=document.createElement('button');
+     remove.textContent='末尾を外す';
+     remove.onclick=()=>{schedule.pop();scheduleRows()};
+     el('Schedule').append(remove);
+   }
+   el('Next').disabled=nextPlayableIndex(schedule.at(-1).index)<0;
+   compute();
+ }
+ function reset(){schedule=[{index:+el('Cue').value,time:0}];scheduleRows()}
+ function open(){
+   const key=projectContent();
+   if(key===source&&anchor===selectedCue){plot();return}
+   if(source!==key){savedSchedule=null;el('Swap').disabled=true}
+   source=key;anchor=selectedCue;
+   el('Cue').replaceChildren();
+   cues.forEach((q,i)=>{if(!isMemoEntry(q))el('Cue').add(new Option(q.number+' '+q.name,i))});
+   el('Cue').value=selectedCue;
+   reset();
+ }
+ el('Section').ontoggle=()=>show(time);
+ el('Compare').onclick=()=>{
+   if(!plan)return;
+   savedSchedule=deep(schedule);
+   el('Swap').disabled=false;
+ };
+ el('Swap').onclick=()=>{
+   if(!savedSchedule)return;
+   [schedule,savedSchedule]=[savedSchedule,schedule];
+   el('Cue').value=schedule[0].index;
+   scheduleRows();
+ };
+ el('Next').onclick=()=>{
+   const last=schedule.at(-1),index=nextPlayableIndex(last.index);
+   if(index<0)return;
+   schedule.push({index,time:Math.max(last.time||0,plan?.end||0)});
+   scheduleRows();
+ };
+ el('Cue').onchange=el('Reset').onclick=reset;
+ el('Metric').onchange=legend;
+ el('First').onchange=el('Second').onchange=()=>{
+   el('Result').replaceChildren();
+   selected=ids();
+   legend();
+ };
+ el('All').onclick=()=>{selected=[...plan.tracks.keys()];legend()};
+ el('Pair').onclick=()=>{selected=[];selected=ids();legend()};
+ el('Time').onchange=e=>jump(+e.target.value);
+ el('Seek').oninput=e=>jump(+e.target.value);
+ el('Back').onclick=()=>jump(time-.1);
+ el('Forward').onclick=()=>jump(time+.1);
+ el('Chart').onclick=e=>jump((e.offsetX-62)/(e.currentTarget.clientWidth-78)*plan.end);
+ el('Play').onclick=()=>{
+   if(frame){pause();return}
+   const base=performance.now()-(time>=plan.end?0:time*1000);
+   el('Play').textContent='一時停止';
+   let lastDraw=-Infinity;
+   function tick(now){
+     if(now-lastDraw>=32){show((now-base)/1000);lastDraw=now}
+     if(time>=plan.end)pause();else frame=requestAnimationFrame(tick);
+   }
+   frame=requestAnimationFrame(tick);
+ };
+ window.addEventListener('resize',()=>{if(el('Chart').clientWidth)plot()});
+ el('Query').onchange=()=>{
+   el('TargetLabel').hidden=!['pos','floor'].includes(el('Query').value);
+   el('TargetLabel').style.display=el('TargetLabel').hidden?'none':'';
+   el('Result').replaceChildren();
+ };
+ el('Target').oninput=()=>el('Result').replaceChildren();
+ el('Find').onclick=()=>{
+   const a=el('First').value,b=el('Second').value,kind=el('Query').value;
+   const result=el('Result'),target=el('Target').valueAsNumber;
+   result.replaceChildren();
+   const single=['pos','floor'].includes(kind);
+   if(!single&&a===b){result.textContent='異なる装置を選択してください。';return}
+   if(single&&!Number.isFinite(target)){result.textContent='数値を指定してください。';return}
+   const metric=['floor','bottom'].includes(kind)?'floor':'pos';
+   const at=(id,t)=>analysisPoint(plan,id,t)[metric];
+   if(at(a,0)==null||(!single&&at(b,0)==null)){result.textContent='吊物高さを設定してください。';return}
+   const value=t=>at(a,t)-(single?target:at(b,t));
+   const nearest=kind==='near'||kind==='bottom';
+   const matches=kind==='stop'?(plan.tracks.get(a)||[]).filter(c=>!c.cut&&!c.m.hold).map(c=>c.end):analysisRoots(plan,value,nearest);
+   if(!matches.length){result.textContent='該当なし';return}
+   for(const t of matches){
+     const button=document.createElement('button');
+     button.textContent=fmt(t)+' 秒'+(nearest?' ｜ 差 '+fmt(Math.abs(value(t)))+' mm':kind==='stop'?' ｜ B '+fmt(at(b,t))+' mm'+(analysisPoint(plan,b,t).floor==null?'':' ｜ 床上 '+fmt(analysisPoint(plan,b,t).floor)+' mm'):'');
+     button.onclick=()=>jump(t);
+     result.append(button);
+   }
+   jump(matches[0]);
+ };
+ function download(name,rows){
+   const chunks=['\ufeff'];
+   let buffer='';
+   for(const row of rows){
+     buffer+=row.map(x=>csvCell(typeof x==='number'?csvNumber(x,6):x)).join(',')+'\r\n';
+     if(buffer.length>=65536){chunks.push(buffer);buffer=''}
+   }
+   chunks.push(buffer);
+   const url=URL.createObjectURL(new Blob(chunks,{type:'text/csv;charset=utf-8'}));
+   const link=document.createElement('a');
+   link.href=url;
+   link.download=safeProjectFilename()+'_'+name+'.csv';
+   link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
+ function* series(){
+   yield ['経過秒','直近CUE','装置','吊物','位置mm','床上mm','瞬間mm/s','状態','残り秒'];
+   for(let i=0;i<=Math.ceil(plan.end*10);i++){
+     const t=Math.min(i/10,plan.end);
+     const go=schedule.findLast(g=>g.time<=t);
+     for(const id of selected){
+       const p=analysisPoint(plan,id,t);
+       yield [t,cues[go.index].number,id,dev(id).itemName,p.pos,p.floor,p.speed,p.state,p.remaining];
+     }
+   }
+ }
+ function* projectRows(kind){
+   const history=kind==='history',id=el('First').value;
+   const list=selectableDevices();
+   yield ['CUE','名称','検証',...(history?['装置','開始mm','目標mm','終了mm','床上mm','運転秒','遅延秒']:list.map(d=>deviceName(d.id)+' mm'))];
+   for(const [i,q] of cues.entries()){
+     if(isMemoEntry(q))continue;
+     const errors=cueValidation(i);
+     const status=errors.length?'位置保持 '+errors.map(e=>e.device+' '+e.msg).join(' / '):'OK';
+     const pos=positionBeforeCue(i+1);
+     if(history){
+       for(const r of q.runs.filter(r=>r.device===id)){
+         const start=positionBeforeCue(i)[id];
+         yield [q.number,q.name,status,id,start,r.target,pos[id],hangingBottomMM(dev(id),pos[id]),errors.length?null:validateRun(r,start).total,r.delay||0];
+       }
+     }else yield [q.number,q.name,status,...list.map(d=>kind==='positions'?pos[d.id]:hangingBottomMM(d,pos[d.id]))];
+   }
+ }
+ function* differences(old){
+   yield ['種別','対象','項目','比較元','現在'];
+   function* compare(type,key,before,after){
+     for(const field of new Set([...Object.keys(before||{}),...Object.keys(after||{})])){
+       const left=before?.[field],right=after?.[field];
+       if(JSON.stringify(left)!==JSON.stringify(right))yield [type,key,field,typeof left==='object'?JSON.stringify(left):left,typeof right==='object'?JSON.stringify(right):right];
+     }
+   }
+   const prior=new Map(old.devices.map(d=>[d.id,d]));
+   for(const d of devices){yield* compare('装置',d.id,prior.get(d.id),d);prior.delete(d.id)}
+   for(const [id,d] of prior)yield* compare('装置',id,d,null);
+   function indexed(items){
+     const map=new Map();
+     items.forEach((q,i)=>{
+       const base=isMemoEntry(q)?'メモ '+(i+1):formatCueNumber(q.number);
+       let key=base,n=1;
+       while(map.has(key))key=base+' #'+(++n);
+       map.set(key,{...q,一覧位置:i+1});
+     });
+     return map;
+   }
+   const previous=indexed(old.cues),current=indexed(cues);
+   for(const key of new Set([...previous.keys(),...current.keys()])){
+     const a=previous.get(key),b=current.get(key);
+     const {runs:left=[],...before}=a||{}, {runs:right=[],...after}=b||{};
+     yield* compare('CUE',key,before,after);
+     for(let i=0;i<Math.max(left.length,right.length);i++)yield* compare('運転行',key+' / '+(i+1),left[i],right[i]);
+   }
+ }
+ el('Old').onchange=async e=>{
+   const file=e.target.files[0];
+   if(!file)return;
+   e.target.value='';
+   try{download('変更差分',differences(readProject((await file.text()).replace(/^\uFEFF/,''))))}
+   catch(error){alert('比較できません。'+error.message)}
+ };
+ el('Export').onclick=()=>{
+   const kind=el('File').value;
+   if(kind==='diff'){el('Old').click();return}
+   if(!plan&&['stats','series','history'].includes(kind)){alert('解析条件を確認してください。');return}
+   if(kind==='series'){
+     if(!selected.length){alert('装置を選択してください。');return}
+     if((Math.ceil(plan.end*10)+1)*selected.length>1000000){alert('100万行を超えるため、装置やCUEを絞ってください。');return}
+   }
+   const rows=kind==='series'?series():kind==='stats'?[analysisHeader,...plan.commands.map(analysisStats)]:projectRows(kind);
+   download(el('File').selectedOptions[0].textContent,rows);
+ };
+ return {open,pause};
+})();
+
 </script>
 </body>
 </html>
