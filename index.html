@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>舞台機構シミュレーター v2.12</title>
+<title>舞台機構シミュレーター v2.13</title>
 <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png">
 <style>
 :root{
@@ -427,13 +427,31 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
 .io-reset{margin-top:26px;padding-top:18px;border-top:1px solid #6b777c}
 .io-reset button{width:100%;min-height:44px;padding:8px;background:#7d292e;color:#fff;border:1px solid #b85259;border-radius:5px;font:inherit;cursor:pointer}
 .io-reset button:hover{background:#96343b}
+#saveState{display:block;position:sticky;right:0;background:#191d1f;padding:4px;z-index:2}
+#saveState.error{background:#7d292e;color:white}
+#snapshotBtn{background:#006fad;border:1px solid #13a5ee;color:white;margin:8px 0}
+.project-list>div{display:flex;gap:4px}
+.project-list>div button+button{width:auto;flex-shrink:0;color:#ffbaba}
+.project-list{display:grid;gap:6px;margin-top:8px}
+.project-list button,#checkResults button{display:block;width:100%;text-align:left;padding:8px;background:#30414a;color:white;border:1px solid #67808c;overflow-wrap:anywhere}
+#checkResults{max-height:50vh;overflow:auto}
+#checkDialog{background:#222a2d;color:white;width:min(620px,94vw);border:1px solid #78909c}
+#checkDialog::backdrop{background:#0008}
+#checkDialog form{text-align:right;margin-top:12px}
+#checkDialog form button{padding:7px 18px}
+.cue-head{height:44px;font-size:22px}
+@media (orientation:portrait) and (max-width:1024px){
+ .cue-left{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .cue-head{height:34px}
+ .cue-left button{white-space:normal;line-height:1.15;padding:2px}
+}
 </style>
 </head>
 <body>
 <div class="topbar">
   <div class="tab-strip">
     <button class="tab-btn active" data-tab="monitor">断面モニタ</button>
-    <button class="tab-btn" data-tab="cue">Cue</button>
+    <button class="tab-btn" data-tab="cue">CUE</button>
     <button class="tab-btn" data-tab="settings">装置設定</button>
     <button class="tab-btn" data-tab="initial">初期位置</button>
     <button class="tab-btn" data-tab="shakuCalc">尺計算</button>
@@ -447,7 +465,7 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
       <button id="openIoBtn" class="file-btn primary-io">入出力</button>
       <button id="wakeLockBtn" class="file-btn wake-lock-btn" type="button" aria-pressed="false" title="画面の自動消灯を防止">消灯防止 OFF</button>
     </div>
-    <div id="saveState" class="save-state">保存済み</div><div class="app-title">舞台機構シミュレーター v2.12</div>
+    <div id="saveState" role="status" class="save-state">保存済み</div><div class="app-title">舞台機構シミュレーター v2.13</div>
   </div>
 </div>
 
@@ -467,6 +485,12 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
       <button id="exportJsonBtn">JSON保存</button>
     </div>
   </section>
+  <section class="io-section">
+    <details><summary>このブラウザの保存履歴・別保存</summary>
+    <button id="snapshotBtn" class="io-padded">現在の公演を別に保存</button>
+    <div class="small-muted">手動保存は5件まで。自動保存の直前の状態も復元できます。</div>
+    <div id="projectList" class="project-list"></div></details>
+  </section>
   <section class="io-section" aria-label="実機データの読込">
     <h4>実機データの読込</h4>
     <div class="io-grid io-single">
@@ -479,7 +503,7 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
     <h4>記録表への書出</h4>
     <div class="io-grid">
       <button id="exportDeviceCsvBtn">装置CSV書出</button>
-      <button id="exportCueCsvBtn">キューCSV書出</button>
+      <button id="exportCueCsvBtn">CUE CSV書出</button>
     </div>
   </section>
   <div id="shareBox" class="share-box">
@@ -505,7 +529,7 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
       <div class="stage-card">
         <div class="stage-toolbar compact">
           <span class="stage-title">断面モニタ</span>
-          <button id="toggleMonitorCuePanel" class="stage-panel-toggle" type="button" aria-expanded="true">Cue一覧を畳む ▲</button>
+          <button id="toggleMonitorCuePanel" class="stage-panel-toggle" type="button" aria-expanded="true">CUE一覧を畳む ▲</button>
           <span class="stage-scale-label">縮尺</span><button id="stageScaleToggle" class="stage-scale-toggle" type="button" aria-pressed="false" title="全体表示 / 縦横等縮尺を切替">全体</button>
           <span class="toolbar-q" id="nowQNum">001.00</span>
           <span id="nowQName"></span><span id="monitorValidation" class="monitor-validation"></span>
@@ -515,10 +539,10 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
     </div>
     <div class="monitor-bottom">
       <div class="monitor-cue-head">
-        <strong>Cue</strong>
-        <button id="prevQ">前Q</button>
+        <strong>CUE</strong>
+        <button id="prevQ">前CUE</button>
         <button id="resetQ">頭出し</button>
-        <button id="nextQ">次Q</button>
+        <button id="nextQ">次CUE</button>
         <div class="position-mode"><span class="mode-label">表示</span><button id="posModeToggle">ラベル</button></div>
         <span class="control-separator"></span>
         <button id="goBtn" class="go">GO</button>
@@ -532,14 +556,19 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
   </div>
 </section>
 
+<dialog id="checkDialog" aria-labelledby="checkTitle">
+ <h3 id="checkTitle">全CUEチェック</h3><p id="checkSummary"></p><div id="checkResults"></div>
+ <form method="dialog"><button>閉じる</button></form>
+</dialog>
 <section id="cue" class="tab">
   <div class="cue-layout">
     <aside class="cue-left">
-      <div class="cue-head">Cue</div>
+      <div class="cue-head">CUE</div>
       <div class="cue-list" id="cueList"></div>
-      <button id="newCueBtn">キュー作成</button>
+      <button id="newCueBtn">CUE作成</button>
       <button id="newMemoBtn">メモ挿入</button>
-      <button id="renumberOpenBtn">Q番号振り直し</button>
+      <button id="checkAllBtn">全CUEチェック</button>
+      <button id="renumberOpenBtn">CUE番号振り直し</button>
     </aside>
     <main class="cue-main" id="cueEditor"></main>
   </div>
@@ -556,7 +585,7 @@ html.tablet-landscape .tab{height:calc(100vh - 92px);height:calc(100dvh - 92px)}
         <button id="pasteHangingBtn" disabled>貼り付け</button>
         <button id="deleteHangingBtn" class="danger">削除</button>
         <label>入れ替え先 <select id="swapHangingTarget" aria-label="吊り物の入れ替え先"></select></label>
-        <label><input id="swapHangingMotion" type="checkbox" checked> 初期位置・Cueも入れ替える</label>
+        <label><input id="swapHangingMotion" type="checkbox" checked> 初期位置・CUEも入れ替える</label>
         <button id="swapHangingBtn">吊り物を入れ替え</button>
         <span id="hangingClipState" class="hanging-clip-state">コピーなし</span>
       </div>
@@ -679,7 +708,7 @@ function permanentCueReferences(id){
 }
 function permanentUsageRestriction(id){
  const refs=permanentCueReferences(id);
- return refs.length?`Cue ${refs.join('、')} で使用中です。対象の運転行を削除するか、別の装置へ変更するとOFFにできます。`:'';
+ return refs.length?`CUE ${refs.join('、')} で使用中です。対象の運転行を削除するか、別の装置へ変更するとOFFにできます。`:'';
 }
 function setPermanentDeviceUsage(id,enabled){
  const d=dev(id);if(!isOtherPermanent(d))return false;
@@ -691,6 +720,73 @@ function setPermanentDeviceUsage(id,enabled){
 }
 
 const KEY='stageCuePrototypeV3';
+const previousKey=KEY+':previous';
+const archiveKey=KEY+':archive';
+let loadFailed=false;
+let lastStored=null;
+let plannedStates=[];
+function readProject(raw){
+ const obj=JSON.parse(raw);
+ const checked=validateProjectPayload(obj);
+ if(!checked.ok)throw new Error(checked.msg);
+ return obj;
+}
+function showStorageError(message){
+ saveState.textContent='保存失敗';
+ saveState.title=message;
+ saveState.classList.remove('saving');
+ saveState.classList.add('error');
+}
+function renderProjects(){
+ const list=document.getElementById('projectList');
+ list.replaceChildren();
+ try{
+   const archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+   const previous=localStorage.getItem(previousKey);
+   const entries=previous?[previous,...archive]:archive;
+   entries.forEach((raw,i)=>{
+     const row=document.createElement('div');
+     const restore=document.createElement('button');
+     const automatic=previous&&i===0;
+     try{
+       const data=readProject(raw);
+       restore.textContent=(automatic?'直前に戻す':'復元')+' ｜ '+(data.projectName||'名称未設定')+' ｜ '+new Date(data.savedAt||data.updatedAt).toLocaleString('ja-JP');
+       restore.onclick=()=>{
+         if(!confirm('選択した保存データで現在の公演を置き換えますか？'))return;
+         if(importProjectJson(data,{fromHistory:true}))clearEditHistory()
+       };
+     }catch{restore.textContent='読み込み不可';restore.disabled=true}
+     row.append(restore);
+     if(!automatic){
+       const remove=document.createElement('button');
+       remove.textContent='この保存分を削除';
+       remove.onclick=()=>{
+         if(!confirm('この手動保存を削除しますか？'))return;
+         try{
+           const latest=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+           const at=latest.indexOf(raw);
+           if(at>=0)latest.splice(at,1);
+           localStorage.setItem(archiveKey,JSON.stringify(latest));
+           renderProjects();
+         }catch{alert('削除できませんでした。')}
+       };
+       row.append(remove);
+     }
+     list.append(row);
+   });
+ }catch{list.textContent='保存履歴を読み込めません。'}
+}
+document.getElementById('snapshotBtn').onclick=()=>{
+ try{
+   const archive=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+   if(archive.length>=5){alert('手動保存は5件までです。不要な保存分を削除してください。');return}
+   const raw=JSON.stringify(projectPayload());
+   readProject(raw);
+   archive.unshift(raw);
+   localStorage.setItem(archiveKey,JSON.stringify(archive));
+   renderProjects();
+ }catch(e){alert('別保存に失敗しました。'+e.message)}
+};
 const deep=x=>JSON.parse(JSON.stringify(x));
 let devices=deep(BASE_DEVICES);
 let selectedDevice='B1';
@@ -698,7 +794,7 @@ let selectedCue=2;
 let running=false, startStamp=0, raf=null;
 let liveSession=null;
 let cues=[
- {number:"001.00",name:"新規キュー",runs:[]}
+ {number:"001.00",name:"新規CUE",runs:[]}
 ];
 let projectName='';
 let updatedAt=null;
@@ -836,43 +932,92 @@ function escapeHtml(v){
 function load(){
  try{
   const raw=localStorage.getItem(KEY);
+  lastStored=raw;
   if(!raw)return;
   const d=JSON.parse(raw);
+  // Older versions could save an empty number while the user was typing.
+  if(Array.isArray(d?.cues)){
+    const missing=d.cues.filter(q=>q&&!isMemoEntry(q)&&!formatCueNumber(q.number));
+    if(missing.length){
+      const used=new Set(d.cues.map(q=>formatCueNumber(q?.number)));
+      let next=1;
+      for(const item of missing){
+        while(used.has(formatCueNumber(next)))next++;
+        item.number=formatCueNumber(next++);
+        used.add(item.number);
+      }
+      const checked=validateProjectPayload(d);
+      if(!checked.ok)throw new Error(checked.msg);
+      alert('旧データの無効なCUE番号を仮復旧しました。全CUEチェックと番号の確認をお願いします。仮番号：'+missing.map(q=>q.number).join('、'));
+    }
+  }
   const checked=validateProjectPayload(d);
   if(!checked.ok)throw new Error(checked.msg);
+  plannedStates=[];
   devices=normalizeInstalledDevices(d.devices,d.cues);
   cues=deep(d.cues);normalizeCueEntries();
-  if(!cues.length)cues=[{number:'001.00',name:'新規キュー',runs:[]}];
+  if(!playableCueCount())cues.push({number:'001.00',name:'新規CUE',runs:[]});
   projectName=typeof d.projectName==='string'?d.projectName:'';
   updatedAt=validUpdatedAt(d.updatedAt);
   lastProjectContent=projectContent();
  }catch(e){
+  loadFailed=true;
   console.error('localStorage load failed',e);
-  if(typeof saveState!=='undefined'){saveState.textContent='保存データ読込失敗';saveState.classList.remove('saving');saveState.classList.add('error')}
+  if(typeof saveState!=='undefined'){saveState.title=e.message;saveState.textContent='保存データ読込失敗';saveState.classList.remove('saving');saveState.classList.add('error')}
  }
 }
+saveState.onclick=()=>{if(saveState.title)alert(saveState.title)};
 let saveTimer=null;
+function invalidatePlan(){
+ plannedStates=[];
+ if(liveSession){
+   running=false;
+   cancelAnimationFrame(raf);
+   liveSession=null;
+   seek.value=0;
+   monitorClock.textContent='0.0 s';
+ }
+}
 function save(){
+ invalidatePlan();
+ return persistProject();
+}
+function persistProject(){
  if(saveTimer){clearTimeout(saveTimer);saveTimer=null;}
  syncProjectChange();
  try{
-  localStorage.setItem(KEY,JSON.stringify(projectPayload()));
+  const raw=JSON.stringify(projectPayload());
+  readProject(raw);
+  if(loadFailed)throw new Error('読込失敗。入出力から保存履歴を復元してください。');
+  const current=localStorage.getItem(KEY);
+  if(current!==lastStored)throw new Error('別の画面で更新されました。別保存して再読込してください。');
+  if(current){
+    let previous;
+    try{previous=readProject(current)}catch{previous=null}
+    if(previous&&JSON.stringify([previous.projectName,previous.devices,previous.cues])!==lastProjectContent){
+      localStorage.setItem(previousKey,current);
+    }
+  }
+  localStorage.setItem(KEY,raw);
+  lastStored=raw;
+  saveState.title='';
   if(typeof saveState!=='undefined'){saveState.textContent='保存済み';saveState.classList.remove('saving','error')}
   return true;
  }catch(e){
   console.error('localStorage save failed',e);
-  if(typeof saveState!=='undefined'){saveState.textContent='保存失敗';saveState.classList.remove('saving');saveState.classList.add('error')}
+  showStorageError(e.message);
   return false;
  }
 }
 function scheduleSave(){
+ invalidatePlan();
  syncProjectChange();
  if(typeof saveState!=='undefined'){saveState.textContent='保存中…';saveState.classList.remove('error');saveState.classList.add('saving')}
  clearTimeout(saveTimer);
- saveTimer=setTimeout(()=>{saveTimer=null;save()},350);
+ saveTimer=setTimeout(()=>{saveTimer=null;persistProject()},350);
 }
 function flushScheduledSave(){
- if(saveTimer){clearTimeout(saveTimer);saveTimer=null;save();}
+ if(saveTimer){clearTimeout(saveTimer);saveTimer=null;persistProject();}
 }
 window.addEventListener('pagehide',flushScheduledSave);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushScheduledSave()});
@@ -984,7 +1129,7 @@ function redoEdit(){
 
 function resetProjectData(){
  const ok=confirm(
-   '装置設定・初期位置・Cue・メモをすべて初期化します。\n\n' +
+   '装置設定・初期位置・CUE・メモをすべて初期化します。\n\n' +
    'この操作は元に戻せません。必要なら先にJSON保存または保存用共有コードの作成をしてください。\n\n' +
    '全データをリセットしますか？'
  );
@@ -1002,8 +1147,8 @@ function resetProjectData(){
    if(d.displayOpacity==null)d.displayOpacity=1;
  });
 
- // 画面の構造上、Cueを完全0件にはせず、空の001.00を1件だけ置く。
- cues=[{number:'001.00',name:'新規キュー',runs:[]}];
+ // 画面の構造上、CUEを完全0件にはせず、空の001.00を1件だけ置く。
+ cues=[{number:'001.00',name:'新規CUE',runs:[]}];
  projectName='';
  updatedAt=null;
 
@@ -1015,7 +1160,7 @@ function resetProjectData(){
  livePositions={};
  positionDisplayMode='label';
 
- localStorage.removeItem(KEY);
+ loadFailed=false;
  clearEditHistory();
  save();
  refreshProjectInfo();
@@ -1344,7 +1489,7 @@ function exportDeviceSetupCsv(){
 }
 
 function exportCueSheetCsv(){
- // 並びはユーザー提供キューシートを基準。Timeは本番進行時刻なので出力しない。
+ // 並びはユーザー提供CUEシートを基準。Timeは本番進行時刻なので出力しない。
  const header=[
    'CUE','バトン/吊り物','現在','現在(ｍｍ)','方向','目標','目標(mm)',
    '距離','動作時間','速度','％','加速','減速','ﾃﾞｨﾚｲ',
@@ -1363,7 +1508,7 @@ function exportCueSheetCsv(){
    const startState=positionStateBeforeCue(qi),starts=startState.pos,startLabels=startState.labels;
    const runs=q.runs||[];
 
-   // 運転行がないQもCUE番号だけは残す。
+   // 運転行がないCUEもCUE番号だけは残す。
    if(!runs.length){
      const row=new Array(header.length).fill('');
      row[0]=formatCueNumber(q.number)||'000.00';
@@ -1560,31 +1705,31 @@ function validateProjectPayload(obj){
      if(q.text!=null && typeof q.text!=='string')return {ok:false,msg:`メモ ${qi+1}: text が文字列ではありません。`};
      continue;
    }
-   if(formatCueNumber(q.number)==null)return {ok:false,msg:`Cue ${qi+1}: Q番号が不正です。`};
-   if(q.name!=null && typeof q.name!=='string')return {ok:false,msg:`Cue ${qi+1}: Cue名称が不正です。`};
-   if(!Array.isArray(q.runs))return {ok:false,msg:`Cue ${qi+1}: runs が配列ではありません。`};
+   if(formatCueNumber(q.number)==null)return {ok:false,msg:`CUE ${qi+1}: CUE番号が不正です。`};
+   if(q.name!=null && typeof q.name!=='string')return {ok:false,msg:`CUE ${qi+1}: CUE名称が不正です。`};
+   if(!Array.isArray(q.runs))return {ok:false,msg:`CUE ${qi+1}: runs が配列ではありません。`};
    for(let ri=0;ri<q.runs.length;ri++){
      const r=q.runs[ri];
-     if(!r || typeof r!=='object')return {ok:false,msg:`Cue ${qi+1} / 運転${ri+1}: 形式が不正です。`};
-     if(typeof r.device!=='string' || !ids.has(r.device))return {ok:false,msg:`Cue ${qi+1}: 未登録機構「${String(r.device??'')}」を参照しています。`};
-     if(OTHER_PERMANENT_IDS.has(r.device)&&obj.devices.find(d=>d.id===r.device)?.enabled===false)return {ok:false,msg:`${r.device}: Cueで使用中のためOFFにできません。`};
-     if(r.targetMode!=null && typeof r.targetMode!=='string')return {ok:false,msg:`Cue ${qi+1} / ${r.device}: targetMode が不正です。`};
-     if(!Number.isFinite(+r.target))return {ok:false,msg:`Cue ${qi+1} / ${r.device}: 目標位置が不正です。`};
+     if(!r || typeof r!=='object')return {ok:false,msg:`CUE ${qi+1} / 運転${ri+1}: 形式が不正です。`};
+     if(typeof r.device!=='string' || !ids.has(r.device))return {ok:false,msg:`CUE ${qi+1}: 未登録機構「${String(r.device??'')}」を参照しています。`};
+     if(OTHER_PERMANENT_IDS.has(r.device)&&obj.devices.find(d=>d.id===r.device)?.enabled===false)return {ok:false,msg:`${r.device}: CUEで使用中のためOFFにできません。`};
+     if(r.targetMode!=null && typeof r.targetMode!=='string')return {ok:false,msg:`CUE ${qi+1} / ${r.device}: targetMode が不正です。`};
+     if(!Number.isFinite(+r.target))return {ok:false,msg:`CUE ${qi+1} / ${r.device}: 目標位置が不正です。`};
      for(const k of ['speed','acc','dec','delay']){
-       if(r[k]!=null && r[k]!=='' && !Number.isFinite(+r[k]))return {ok:false,msg:`Cue ${qi+1} / ${r.device}: ${k} が数値ではありません。`};
+       if(r[k]!=null && r[k]!=='' && !Number.isFinite(+r[k]))return {ok:false,msg:`CUE ${qi+1} / ${r.device}: ${k} が数値ではありません。`};
      }
      if(r.use2){
-       if(!Number.isFinite(+r.pos2) || !Number.isFinite(+r.speed2))return {ok:false,msg:`Cue ${qi+1} / ${r.device}: 2位置・2速度が不正です。`};
+       if(!Number.isFinite(+r.pos2) || !Number.isFinite(+r.speed2))return {ok:false,msg:`CUE ${qi+1} / ${r.device}: 2位置・2速度が不正です。`};
      }
    }
  }
  return {ok:true};
 }
-function importProjectJson(obj,{silent=false}={}){
+function importProjectJson(obj,{silent=false,fromHistory=false}={}){
  const checked=validateProjectPayload(obj);
  if(!checked.ok){if(!silent)alert('このJSONは読み込めません。\n'+checked.msg);return false;}
 
- const before={devices:deep(devices),cues:deep(cues),projectName,updatedAt,lastProjectContent,selectedCue,selectedListIndex,selectedDevice};
+ const before={devices:deep(devices),cues:deep(cues),projectName,updatedAt,lastProjectContent,selectedCue,selectedListIndex,selectedDevice,loadFailed};
  try{
    const nextDevices=normalizeInstalledDevices(obj.devices,obj.cues);
    const nextCues=deep(obj.cues);
@@ -1593,25 +1738,33 @@ function importProjectJson(obj,{silent=false}={}){
    projectName=obj.projectName??'';
    updatedAt=validUpdatedAt(obj.updatedAt);
    normalizeCueEntries();
-   if(!cues.length)cues=[{number:"001.00",name:"新規キュー",runs:[]}];
+   if(!playableCueCount())cues.push({number:'001.00',name:'新規CUE',runs:[]});
    lastProjectContent=projectContent();
    refreshProjectInfo();
    selectedCue=0;selectedListIndex=0;
    selectedDevice=devices.find(d=>d.id==='B1')?'B1':devices[0].id;
-   const saved=save();
+   invalidatePlan();
    renderDeviceList();
    renderSettings();
    renderInitialBulk();
    renderCueList();
    selectCue(0);
-   if(!silent)alert(saved?'JSONを読み込みました。':'JSONを読み込みましたが、ローカル保存に失敗しました。JSON書出でバックアップしてください。');
+   loadFailed=false;
+   const saved=save();
+   if(!saved && (silent||fromHistory))throw new Error(saveState.title||'保存失敗');
+   renderProjects();
+   if(fromHistory)alert('保存履歴から復元しました。');
+   else if(!silent)alert(saved?'JSONを読み込みました。':'JSONを読み込みましたが、ローカル保存に失敗しました。JSON書出でバックアップしてください。');
    return true;
  }catch(err){
    console.error('JSON import commit failed',err);
+   invalidatePlan();
+   loadFailed=before.loadFailed;
    devices=before.devices;cues=before.cues;projectName=before.projectName;updatedAt=before.updatedAt;lastProjectContent=before.lastProjectContent;selectedCue=before.selectedCue;selectedListIndex=before.selectedListIndex;selectedDevice=before.selectedDevice;
    refreshProjectInfo();
    try{renderDeviceList();renderSettings();renderInitialBulk();renderCueList();selectCue(selectedCue);}catch(e){console.error(e)}
-   if(!silent)alert('JSONの読み込み処理中にエラーが発生したため、変更を取り消しました。');
+   if(silent)throw err;
+   alert('読み込みに失敗したため、変更を取り消しました。'+err.message);
    return false;
  }
 }
@@ -1655,22 +1808,22 @@ function cueDeviceCounts(index){
  return counts;
 }
 function positionStateBeforeCue(index){
- const pos=buildInitial(),labels=buildInitialLabels();
- for(let i=0;i<index;i++){
-   if(isMemoEntry(cues[i]))continue;
-   const counts=cueDeviceCounts(i);
-   for(const r of cues[i].runs||[]){
-     if((counts.get(String(r.device??''))||0)>1)continue;
-     const start=pos[r.device];
-     const v=validateRun(r,start);
-     if(v.ok){
-       pos[r.device]=+r.target;
-       const d=dev(r.device);
-       labels[r.device]=(r.targetMode && r.targetMode!=='direct' && currentLabelName(d,+r.target,r.targetMode)!=='—')?r.targetMode:null;
-     }
+ if(!plannedStates.length)plannedStates.push({pos:buildInitial(),labels:buildInitialLabels()});
+ while(plannedStates.length<=index){
+   const i=plannedStates.length-1;
+   const previous=plannedStates[i];
+   if(isMemoEntry(cues[i])||runErrors(i,previous.pos).length){
+     plannedStates.push(previous);
+     continue;
    }
+   const pos={...previous.pos},labels={...previous.labels};
+   for(const r of cues[i].runs){
+     pos[r.device]=+r.target;
+     labels[r.device]=r.targetMode && r.targetMode!=='direct' && currentLabelName(dev(r.device),+r.target,r.targetMode)!=='—'?r.targetMode:null;
+   }
+   plannedStates.push({pos,labels});
  }
- return {pos,labels};
+ return plannedStates[index];
 }
 function positionBeforeCue(index){return positionStateBeforeCue(index).pos}
 function labelsBeforeCue(index){return positionStateBeforeCue(index).labels}
@@ -1707,7 +1860,7 @@ function computedSpeedResult(r,start,requested,theoreticalSpeed){
  return {ok:true,speed,total:v.total,shown,displayDiff,rawDiff:Math.abs(v.total-requested),exact:displayDiff<0.049};
 }
 
-// Entering a desired operation time in the Cue editor recalculates the primary speed.
+// Entering a desired operation time in the CUE editor recalculates the primary speed.
 // Operation time excludes delay; delay is displayed and handled independently.
 function solvePrimarySpeedFromTime(r,start,requestedTime){
  const d=dev(r.device);
@@ -1829,11 +1982,14 @@ function validateRun(r,start){
 }
 
 function cueValidation(index){
- const starts=positionBeforeCue(index),errors=[];
+ return runErrors(index,positionBeforeCue(index));
+}
+function runErrors(index,starts){
+ const errors=[];
  const counts=cueDeviceCounts(index);
  (cues[index]?.runs||[]).forEach((r,i)=>{
    if((counts.get(String(r.device??''))||0)>1){
-     errors.push({index:i,device:r.device,msg:'同一Cue内で同じ機器が重複しています'});
+     errors.push({index:i,device:r.device,msg:'同一CUE内で同じ機器が重複しています'});
      return;
    }
    const v=validateRun(r,starts[r.device]);
@@ -1843,9 +1999,9 @@ function cueValidation(index){
 }
 
 function cueDuration(cue,index){
- const starts=positionBeforeCue(index),counts=cueDeviceCounts(index);let mx=0;
+ if(cueValidation(index).length)return 0.1;
+ const starts=positionBeforeCue(index);let mx=0;
  for(const r of cue.runs||[]){
-   if((counts.get(String(r.device??''))||0)>1)continue;
    const v=validateRun(r,starts[r.device]);
    if(v.ok)mx=Math.max(mx,v.total+(+r.delay||0));
  }
@@ -1984,12 +2140,13 @@ function updateMonitorRunLive(t=0){
  const virtualNow=useRuntime?liveVirtualNow():null;
  const runtimeP=useRuntime?runtimePositions(virtualNow):null;
  const starts=useRuntime?null:positionBeforeCue(selectedCue);
+ const blocked=!useRuntime&&runErrors(selectedCue,starts).length>0;
  (q.runs||[]).forEach((r,ri)=>{
    const d=dev(r.device);
    const entry=useRuntime?liveSession.latestEntries?.[ri]:null;
    const st=entry?.start??starts?.[r.device]??initialPosition(d);
-   const pos=useRuntime?(runtimeP?.[r.device]??st):runPositionAt(r,st,t);
-   const state=useRuntime?runtimeEntryState(entry,virtualNow):runLiveState(r,st,t);
+   const pos=useRuntime?(runtimeP?.[r.device]??st):blocked?st:runPositionAt(r,st,t);
+   const state=useRuntime?runtimeEntryState(entry,virtualNow):blocked?{label:'再生不可',cls:''}:runLiveState(r,st,t);
    const posEl=box.querySelector(`[data-live-pos="${ri}"]`);
    const clearEl=box.querySelector(`[data-live-clear="${ri}"]`);
    const stateEl=box.querySelector(`[data-live-state="${ri}"]`);
@@ -2000,17 +2157,17 @@ function updateMonitorRunLive(t=0){
 }
 
 function positionsAt(index,t){
- const starts=positionBeforeCue(index),p={...starts},cue=cues[index],counts=cueDeviceCounts(index);
+ const starts=positionBeforeCue(index),p={...starts},cue=cues[index];
+ if(runErrors(index,starts).length)return p;
  for(const r of cue.runs||[]){
-   if((counts.get(String(r.device??''))||0)>1)continue;
    p[r.device]=runPositionAt(r,starts[r.device],t);
  }
  return p;
 }
 
-// Runtime engine used only by the section monitor. Normal Cue editing still uses
-// the planned "previous Cue completed" positions above. While a Cue is RUNNING,
-// another GO fires the next playable Cue into this runtime state.
+// Runtime engine used only by the section monitor. Normal CUE editing still uses
+// the planned "previous CUE completed" positions above. While a CUE is RUNNING,
+// another GO fires the next playable CUE into this runtime state.
 function liveVirtualNow(realNow=performance.now()){
  if(!liveSession)return realNow;
  const anchor=liveSession.pauseStartedReal==null?realNow:liveSession.pauseStartedReal;
@@ -2059,7 +2216,7 @@ function buildRuntimeMotion(r,prePosition,cueGoStamp,previousMotion=null){
  if(!Number.isFinite(target))return {ok:false,msg:'目的地を確認してください'};
  const effectiveRun={...sourceRun,delay:0};
  // In a consecutive GO the actual takeover position can already equal the target.
- // Treat that as a completed command instead of rejecting the whole Cue.
+ // Treat that as a completed command instead of rejecting the whole CUE.
  if(Math.abs(target-start)<=1e-9){
    const motion={sourceRun,run:effectiveRun,prePosition,start,takeoverStamp,endStamp:takeoverStamp,previous:previousMotion,hold:true};
    return {ok:true,motion,start,total:delay};
@@ -2072,12 +2229,12 @@ function buildRuntimeMotion(r,prePosition,cueGoStamp,previousMotion=null){
 }
 function prepareRuntimeCue(index,cueGoStamp,session=null){
  const q=cues[index];
- if(!q||isMemoEntry(q))return {ok:false,errors:[{device:'Cue',msg:'再生できるCueではありません'}]};
+ if(!q||isMemoEntry(q))return {ok:false,errors:[{device:'CUE',msg:'再生できるCUEではありません'}]};
  const counts=cueDeviceCounts(index),errors=[],entries=[];
  const basePositions=session?runtimePositions(cueGoStamp):positionBeforeCue(index);
  (q.runs||[]).forEach((r,ri)=>{
    const id=String(r.device??'');
-   if((counts.get(id)||0)>1){errors.push({index:ri,device:id,msg:'同一Cue内で同じ機器が重複しています'});return}
+   if((counts.get(id)||0)>1){errors.push({index:ri,device:id,msg:'同一CUE内で同じ機器が重複しています'});return}
    const d=dev(id);if(!d){errors.push({index:ri,device:id||'?',msg:'機器を確認してください'});return}
    const pre=basePositions[id]??initialPosition(d);
    const previous=session?.motions.get(id)||null;
@@ -2105,7 +2262,7 @@ function runtimeEntryState(entry,virtualNow){
  const m=entry.motion;
  if(virtualNow<m.takeoverStamp){
    const priorMoving=m.previous&&runtimeMotionHasWork(m.previous,virtualNow);
-   return {label:priorMoving?'前Q継続 / ディレイ':'ディレイ',cls:priorMoving?'run':'wait',second:false};
+   return {label:priorMoving?'前CUE継続 / ディレイ':'ディレイ',cls:priorMoving?'run':'wait',second:false};
  }
  if(m.hold||(isTwoPositionMotion(m)&&virtualNow>=m.endStamp))return {label:'完了',cls:'done',second:false};
  return runLiveState(m.run,m.start,Math.max(0,(virtualNow-m.takeoverStamp)/1000));
@@ -2276,6 +2433,12 @@ function selectCue(i){
  renderCueList();renderCueEditor();renderMonitorCueBrowser();renderStage(0);updateMonitorValidation();
 }
 function selectListItem(i){
+ if(liveSession){
+   selectedListIndex=i;
+   renderCueList();
+   renderCueEditor();
+   return;
+ }
  selectedListIndex=Math.max(0,Math.min(cues.length-1,i));
  running=false;cancelAnimationFrame(raf);liveSession=null;
  if(!isMemoEntry(cues[selectedListIndex]))selectedCue=selectedListIndex;
@@ -2295,7 +2458,8 @@ function animationLoop(ts){
  if(!runtimeSessionHasWork(virtualNow)){
    running=false;
    const next=nextPlayableIndex(selectedCue);
-   if(next>=0)setTimeout(()=>{if(!running&&liveSession)selectCue(next)},120);
+   const finished=liveSession;
+   if(next>=0)setTimeout(()=>{if(!running&&liveSession===finished&&monitor.classList.contains('active'))selectCue(next)},120);
    return;
  }
  raf=requestAnimationFrame(animationLoop);
@@ -2322,12 +2486,12 @@ function fireNextCueIntoRuntime(){
  return true;
 }
 goBtn.onclick=()=>{
- // GO during PAUSE resumes the current mixed runtime instead of advancing Cue.
+ // GO during PAUSE resumes the current mixed runtime instead of advancing CUE.
  if(liveSession&&!running&&liveSession.pauseStartedReal!=null){
    const realNow=performance.now();liveSession.pausedTotal+=realNow-liveSession.pauseStartedReal;liveSession.pauseStartedReal=null;
    running=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(animationLoop);return;
  }
- // Only a GO while already RUNNING fires the next Cue into the current motions.
+ // Only a GO while already RUNNING fires the next CUE into the current motions.
  if(running&&liveSession){fireNextCueIntoRuntime();return}
  startRuntimeCueFromCurrentSelection();
 };
@@ -2355,7 +2519,7 @@ function setMonitorCueCollapsed(collapsed){
  const shell=document.querySelector('.main-monitor');
  if(shell)shell.classList.toggle('cue-collapsed',monitorCueCollapsed);
  if(window.toggleMonitorCuePanel){
-   toggleMonitorCuePanel.textContent=monitorCueCollapsed?'Cue一覧を開く ▼':'Cue一覧を畳む ▲';
+   toggleMonitorCuePanel.textContent=monitorCueCollapsed?'CUE一覧を開く ▼':'CUE一覧を畳む ▲';
    toggleMonitorCuePanel.setAttribute('aria-expanded',String(!monitorCueCollapsed));
  }
  requestAnimationFrame(()=>renderStage(+seek.value||0));
@@ -2407,12 +2571,13 @@ function renderMonitorCueBrowser(){
      const useRuntime=!!(liveSession&&liveSession.latestCueIndex===selectedCue);
      const virtualNow=useRuntime?liveVirtualNow():null;
      const runtimeP=useRuntime?runtimePositions(virtualNow):null;
+     const blocked=!useRuntime&&runErrors(selectedCue,starts).length>0;
      const cells=hdr.map(x=>`<div class="mh">${x}</div>`).join('')+(q.runs||[]).map((r,ri)=>{
        const d=dev(r.device),entry=useRuntime?liveSession.latestEntries?.[ri]:null;
        const st=entry?.start??starts[r.device]??initialPosition(d);
        const t2=r.use2&&d?.type!=='constant'?transitionDisplayTime(+r.speed||0,+r.speed2||0):null;
-       const state=useRuntime?runtimeEntryState(entry,virtualNow):runLiveState(r,st,+seek.value||0);
-       const cur=useRuntime?(runtimeP?.[r.device]??st):runPositionAt(r,st,+seek.value||0);
+       const state=useRuntime?runtimeEntryState(entry,virtualNow):blocked?{label:'再生不可',cls:''}:runLiveState(r,st,+seek.value||0);
+       const cur=useRuntime?(runtimeP?.[r.device]??st):blocked?st:runPositionAt(r,st,+seek.value||0);
        const clearance=hangingBottomMM(d,cur);
        const direction=(+r.target)>st?'▲':(+r.target)<st?'▼':'';
        const directionClass=direction==='▲'?'direction-up':direction==='▼'?'direction-down':'';
@@ -2438,7 +2603,7 @@ function renderCueList(){
    d.ondrop=e=>{
      e.preventDefault();
      const from=+e.dataTransfer.getData('text/plain'),to=i;
-     if(!Number.isInteger(from)||from===to)return;
+     if(!e.dataTransfer.getData('text/plain').trim()||!Number.isInteger(from)||from<0||from>=cues.length||from===to)return;
      pushUndoSnapshot();
      const activeObj=cues[selectedCue],selectedObj=cues[selectedListIndex];
      const [m]=cues.splice(from,1);cues.splice(to,0,m);
@@ -2495,7 +2660,7 @@ function renderCueEditor(){
        <button id="moveMemoDown">下へ</button>
        <button id="deleteMemo" class="danger">メモ削除</button>
      </div>
-     <div class="small-muted" style="margin-top:10px">メモはキューリストに表示されますが、GO・前Q・次Q・自動送りでは飛ばされます。</div>
+     <div class="small-muted" style="margin-top:10px">メモはCUEリストに表示されますが、GO・前CUE・次CUE・自動送りでは飛ばされます。</div>
    </div>`;
    const [editMemoText,moveMemoUp,moveMemoDown,deleteMemo]=["editMemoText", "moveMemoUp", "moveMemoDown", "deleteMemo"].map(id=>document.getElementById(id));
    editMemoText.oninput=e=>{pushUndoSnapshotForInput(`memo:${selectedListIndex}`);q.text=e.target.value;scheduleSave();renderCueList();renderMonitorCueBrowser()};
@@ -2515,9 +2680,10 @@ function renderCueEditor(){
    };
    deleteMemo.onclick=()=>{
      pushUndoSnapshot();
+     const active=cues[selectedCue];
      cues.splice(selectedListIndex,1);
      selectedListIndex=Math.max(0,Math.min(selectedListIndex,cues.length-1));
-     selectedCue=closestPlayableIndex(selectedCue);
+     selectedCue=cues.indexOf(active);
      save();renderCueList();renderCueEditor();renderMonitorCueBrowser();
    };
    return;
@@ -2529,7 +2695,7 @@ function renderCueEditor(){
    const dist=Math.abs((+r.target)-st);
    const direction=(+r.target)>st?'▲':(+r.target)<st?'▼':'';
    const validation=(counts.get(String(r.device??''))||0)>1
-     ? {ok:false,msg:'同一Cue内で同じ機器が重複しています'}
+     ? {ok:false,msg:'同一CUE内で同じ機器が重複しています'}
      : validateRun(r,st);
    const time=validation.ok?validation.total:NaN;
    const trans2=r.use2&&!fixed?transitionDisplayTime(+r.speed||0,+r.speed2||0):0;
@@ -2543,7 +2709,7 @@ function renderCueEditor(){
     <td><input class="target" data-ri="${ri}" data-f="target" type="number" min="${d.machineMin}" max="${d.machineMax}" value="${r.target}" ${inferRunTargetMode(r)==='direct'?'':'disabled'}></td>
     <td class="readonly">${Math.round(dist)}</td>
     <td><input data-ri="${ri}" data-f="speed" type="number" min="1" max="1500" value="${fixed?fixedDeviceSpeed(d):r.speed}" ${fixed?'disabled':''}></td>
-    <td><input data-ri="${ri}" data-f="time" type="number" min="0.1" step=".1" value="${Number.isFinite(time)?time.toFixed(1):''}" ${fixed||duplicate?'disabled':''} title="${fixed?fixedDeviceSpeed(d)+' mm/s 固定':(duplicate?'同一Cueの機器重複を解消してください':'運転タイムを入力すると速度を逆算します（遅延は別計算）')}"></td>
+    <td><input data-ri="${ri}" data-f="time" type="number" min="0.1" step=".1" value="${Number.isFinite(time)?time.toFixed(1):''}" ${fixed||duplicate?'disabled':''} title="${fixed?fixedDeviceSpeed(d)+' mm/s 固定':(duplicate?'同一CUEの機器重複を解消してください':'運転タイムを入力すると速度を逆算します（遅延は別計算）')}"></td>
     <td><input data-ri="${ri}" data-f="acc" type="number" min="0" step=".1" value="${fixed?FIXED_ACC:r.acc}" ${fixed?'disabled':''}></td>
     <td><input data-ri="${ri}" data-f="dec" type="number" min="0" step=".1" value="${fixed?FIXED_DEC:r.dec}" ${fixed?'disabled':''}></td>
     <td><input data-ri="${ri}" data-f="delay" type="number" min="0" step=".1" value="${r.delay||0}"></td>
@@ -2554,18 +2720,26 @@ function renderCueEditor(){
    </tr>`;
  }).join('');
  cueEditor.innerHTML=`<div class="q-block"><div class="q-header"><input class="q-number" id="editQNum" inputmode="decimal" placeholder="000.00" value="${formatCueNumber(q.number)||'000.00'}"><input class="q-name" id="editQName" value="${escapeHtml(q.name||'')}"><div class="q-actions"><button id="previewQ">断面で確認</button></div></div>
- <div class="editor-toolbar"><button id="moveCueUp">Qを上へ</button><button id="moveCueDown">Qを下へ</button><button id="duplicateQ">Q複製</button><button id="deleteCue" class="danger">Q削除</button><button id="copyRows" class="mutedbtn">選択装置をコピー</button><button id="pasteRows" class="mutedbtn">装置を貼り付け</button><button id="deleteRows" class="danger" disabled>選択装置を削除</button><div class="position-mode"><span class="mode-label">表示</span><button id="editPosModeToggle">${positionDisplayMode==='label'?'ラベル':'mm'}</button></div></div>
+ <div class="editor-toolbar"><button id="moveCueUp">CUEを上へ</button><button id="moveCueDown">CUEを下へ</button><button id="duplicateQ">CUE複製</button><button id="deleteCue" class="danger">CUE削除</button><button id="copyRows" class="mutedbtn">選択装置をコピー</button><button id="pasteRows" class="mutedbtn">装置を貼り付け</button><button id="deleteRows" class="danger" disabled>選択装置を削除</button><div class="position-mode"><span class="mode-label">表示</span><button id="editPosModeToggle">${positionDisplayMode==='label'?'ラベル':'mm'}</button></div></div>
  <div id="cueValidationPanel" class="cue-validation ${cueValidation(selectedListIndex).length?'show':''}">${cueValidation(selectedListIndex).map(e=>`<div>⚠ ${escapeHtml(e.device)}: ${escapeHtml(e.msg)}</div>`).join('')}</div>
- <div class="renumber-box" id="renumberBox" style="display:none"><div><label>開始位置（一覧の何番目）</label><input id="rnStartIndex" type="number" min="1" value="1"></div><div><label>終了位置</label><input id="rnEndIndex" type="number" min="1" value="${cues.length}"></div><div><label>開始Q番号</label><input id="rnStartNumber" value="${escapeHtml(q.number)}"></div><div><label>刻み</label><input id="rnStep" value="1.00"></div><div><button id="runRenumber" class="primary">振り直す</button></div></div>
+ <div class="renumber-box" id="renumberBox" style="display:none"><div><label>開始位置（一覧の何番目）</label><input id="rnStartIndex" type="number" min="1" value="1"></div><div><label>終了位置</label><input id="rnEndIndex" type="number" min="1" value="${cues.length}"></div><div><label>開始CUE番号</label><input id="rnStartNumber" value="${escapeHtml(q.number)}"></div><div><label>刻み</label><input id="rnStep" value="1.00"></div><div><button id="runRenumber" class="primary">振り直す</button></div></div>
  <table class="run-table"><colgroup><col style="width:34px"><col style="width:190px"><col style="width:88px"><col style="width:40px"><col style="width:150px"><col style="width:90px"><col style="width:85px"><col style="width:85px"><col style="width:88px"><col style="width:62px"><col style="width:62px"><col style="width:62px"><col style="width:48px"><col style="width:90px"><col style="width:85px"><col style="width:70px"></colgroup>
  <thead><tr><th><input id="selectAllRuns" type="checkbox" title="全選択"></th><th>機器 / 吊物</th><th>現在地</th><th>方向</th><th>目標ラベル</th><th>目標</th><th>距離</th><th>速度</th><th title="入力すると速度を逆算（遅延を除く）">運転タイム↔</th><th>加速</th><th>減速</th><th>遅延</th><th>2位置</th><th>2位置mm</th><th>2速度</th><th>2加減</th></tr></thead><tbody>${rows}</tbody></table><button class="add-row" id="addRun">＋ 運転行追加</button></div>`;
  const [editQNum,editQName,previewQ,moveCueUp,moveCueDown,duplicateQ,deleteCue,copyRows,pasteRows,deleteRows,editPosModeToggle,renumberBox,rnStartIndex,rnEndIndex,rnStartNumber,rnStep,runRenumber,addRun]=["editQNum", "editQName", "previewQ", "moveCueUp", "moveCueDown", "duplicateQ", "deleteCue", "copyRows", "pasteRows", "deleteRows", "editPosModeToggle", "renumberBox", "rnStartIndex", "rnEndIndex", "rnStartNumber", "rnStep", "runRenumber", "addRun"].map(id=>document.getElementById(id));
- editQNum.oninput=e=>{pushUndoSnapshotForInput(`qnum:${selectedListIndex}`);q.number=e.target.value;scheduleSave();renderCueList();renderMonitorCueBrowser()};
- editQNum.onblur=e=>{
-   const formatted=formatCueNumber(e.target.value);
-   if(!formatted){e.target.value=q.number||'000.00';return;}
-   q.number=formatted;e.target.value=formatted;scheduleSave();renderCueList();renderMonitorCueBrowser();
+ editQNum.onchange=()=>{
+   const number=formatCueNumber(editQNum.value);
+   editQNum.value=q.number;
+   if(!number){alert('CUE番号は0以上の数値で入力してください。');return}
+   if(number===q.number)return;
+   if(cues.some(other=>other!==q&&!isMemoEntry(other)&&formatCueNumber(other.number)===number)){
+     alert('CUE '+number+' は既に使用されています。');return;
+   }
+   pushUndoSnapshot();
+   q.number=number;
+   editQNum.value=number;
+   save();renderCueList();renderMonitorCueBrowser();
  };
+ editQNum.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)editQNum.blur()};
  editQName.oninput=e=>{pushUndoSnapshotForInput(`qname:${selectedListIndex}`);q.name=e.target.value;scheduleSave();renderCueList();renderMonitorCueBrowser()};
  previewQ.onclick=()=>{document.querySelector('[data-tab="monitor"]').click();selectCue(selectedListIndex)};
  moveCueUp.onclick=()=>{
@@ -2583,9 +2757,11 @@ function renderCueEditor(){
    selectedCue=cues.indexOf(activeObj);save();renderCueList();renderCueEditor();renderMonitorCueBrowser();
  };
  duplicateQ.onclick=()=>{
+   const number=nextWholeCueNumber(lastPlayableNumber());
+   if(!number){alert('CUE番号を振り直してください。');return}
    pushUndoSnapshot();
    const duplicate=deep(q);
-   duplicate.number=nextWholeCueNumber(lastPlayableNumber());
+   duplicate.number=number;
    cues.push(duplicate);
    save();
    selectCue(cues.length-1);
@@ -2593,23 +2769,47 @@ function renderCueEditor(){
  deleteCue.onclick=()=>{
    if(playableCueCount()<=1)return;
    pushUndoSnapshot();
-   const wasActive=cues[selectedListIndex]===cues[selectedCue];
+   const active=cues[selectedCue];
    cues.splice(selectedListIndex,1);
    selectedListIndex=Math.min(selectedListIndex,cues.length-1);
-   if(wasActive)selectedCue=closestPlayableIndex(selectedListIndex);
-   else selectedCue=cues.indexOf(cues[selectedCue])>=0?selectedCue:closestPlayableIndex(selectedListIndex);
+   selectedCue=cues.includes(active)?cues.indexOf(active):closestPlayableIndex(selectedListIndex);
    save();
    if(selectedCue>=0)selectCue(selectedCue);else{renderCueList();renderCueEditor();renderMonitorCueBrowser();}
  };
  const selectedRunIndexes=()=>[...cueEditor.querySelectorAll('[data-rowcheck]:checked')].map(x=>+x.dataset.rowcheck).filter(Number.isInteger);
  const updateRunSelectionActions=()=>{const del=document.getElementById('deleteRows');if(del)del.disabled=selectedRunIndexes().length===0};
  copyRows.onclick=()=>{const idx=selectedRunIndexes();runClipboard=idx.map(i=>deep(q.runs[i]))};
- pasteRows.onclick=()=>{if(!runClipboard.length)return;pushUndoSnapshot();q.runs.push(...deep(runClipboard));save();renderCueEditor()};
+ pasteRows.onclick=()=>{
+   if(!runClipboard.length)return;
+   const used=new Set(q.runs.map(r=>r.device));
+   for(const r of runClipboard){
+     if(used.has(r.device)||!dev(r.device)||!isDeviceEnabled(dev(r.device))){
+       alert(r.device+' が重複または使用不可のため、貼り付けを中止しました。');return;
+     }
+     used.add(r.device);
+   }
+   pushUndoSnapshot();
+   q.runs.push(...deep(runClipboard));
+   save();renderCueEditor();renderMonitorCueBrowser();
+ };
  deleteRows.onclick=()=>{const idx=selectedRunIndexes();if(!idx.length)return;pushUndoSnapshot();idx.sort((a,b)=>b-a).forEach(i=>q.runs.splice(i,1));save();renderCueEditor();renderMonitorCueBrowser();renderStage(+seek.value||0);updateMonitorValidation()};
  cueEditor.querySelectorAll('[data-rowcheck]').forEach(cb=>cb.onchange=()=>{const all=document.getElementById('selectAllRuns');const checks=[...cueEditor.querySelectorAll('[data-rowcheck]')];if(all)all.checked=checks.length>0&&checks.every(x=>x.checked);updateRunSelectionActions()});
  const selectAll=document.getElementById('selectAllRuns');if(selectAll)selectAll.onchange=()=>{cueEditor.querySelectorAll('[data-rowcheck]').forEach(cb=>cb.checked=selectAll.checked);updateRunSelectionActions()};
  updateRunSelectionActions();
- addRun.onclick=()=>{pushUndoSnapshot();const d=selectableDevices().find(x=>x.id==='B1')||selectableDevices()[0];if(!d)return;q.runs.push({device:d.id,targetMode:d.labels[0]?.name||'direct',target:d.labels[0]?.pos??d.machineMax,speed:1000,acc:2,dec:2,delay:0,use2:false,pos2:'',speed2:''});save();renderCueEditor()};
+ addRun.onclick=()=>{
+   const used=new Set(q.runs.map(r=>r.device));
+   const available=selectableDevices().filter(d=>!used.has(d.id));
+   const d=available.find(d=>d.id==='B1')||available[0];
+   if(!d){alert('追加できる装置がありません。');return}
+   pushUndoSnapshot();
+   const fixed=d.type==='constant';
+   q.runs.push({
+     device:d.id,targetMode:d.labels[0]?.name||'direct',target:d.labels[0]?.pos??d.machineMax,
+     speed:fixed?fixedDeviceSpeed(d):1000,acc:fixed?FIXED_ACC:2,dec:fixed?FIXED_DEC:2,
+     delay:0,use2:false,pos2:'',speed2:''
+   });
+   save();renderCueEditor();renderMonitorCueBrowser();
+ };
  editPosModeToggle.onclick=togglePositionDisplayMode;
  cueEditor.querySelectorAll('[data-ri][data-f]').forEach(el=>el.onchange=()=>{
    const ri=+el.dataset.ri,f=el.dataset.f,r=q.runs[ri];
@@ -2625,12 +2825,36 @@ function renderCueEditor(){
      if(!solved.exact)alert(`指定した ${(+el.value).toFixed(1)} 秒は算出速度では一致しません。\n切り捨て後の ${solved.shown.toFixed(1)} 秒（${solved.speed} mm/s）に設定しました。`);
      return;
    }
+   if(f==='device'&&q.runs.some(other=>other!==r&&other.device===el.value)){
+     el.value=r.device;
+     alert('同じCUEで使用中の装置です。');return;
+   }
    pushUndoSnapshot();
    if(f==='device'){const d=dev(el.value);r.device=d.id;if(d.labels[0]){r.targetMode=d.labels[0].name;r.target=+d.labels[0].pos}else{r.targetMode='direct';r.target=+d.machineMax}r.speed=d.type==='constant'?fixedDeviceSpeed(d):(r.speed||1000);r.acc=d.type==='constant'?FIXED_ACC:(r.acc||2);r.dec=d.type==='constant'?FIXED_DEC:(r.dec||2);if(d.type==='constant'){r.use2=false;r.pos2='';r.speed2=''}}else if(f==='targetSelect'){const d=dev(r.device);if(el.value==='direct'){r.targetMode='direct'}else if(el.value.startsWith('label:')){const li=+el.value.slice(6),l=d?.labels?.[li];if(l){r.targetMode=l.name;r.target=+l.pos}else r.targetMode='direct'}}else if(f==='use2'){r.use2=el.checked}else r[f]=['target','speed','acc','dec','delay','pos2','speed2'].includes(f)?+el.value:el.value;
    save();renderCueEditor();renderMonitorCueBrowser();renderStage(+seek.value||0);updateMonitorValidation();
  });
  renumberOpenBtn.onclick=()=>{renumberBox.style.display=renumberBox.style.display==='none'?'grid':'none'};
- runRenumber.onclick=()=>{pushUndoSnapshot();let a=Math.max(1,+rnStartIndex.value||1)-1,b=Math.min(cues.length,+rnEndIndex.value||cues.length)-1;if(b<a)[a,b]=[b,a];const s=parseFloat(rnStartNumber.value)||0,step=parseFloat(rnStep.value)||1;let n=0;for(let i=a;i<=b;i++){if(isMemoEntry(cues[i]))continue;cues[i].number=(s+n*step).toFixed(2).padStart(6,'0');n++;}save();renderCueList();renderCueEditor();renderMonitorCueBrowser()};
+ runRenumber.onclick=()=>{
+   const first=+rnStartIndex.value,last=+rnEndIndex.value;
+   const start=formatCueNumber(rnStartNumber.value),step=+rnStep.value;
+   if(![first,last].every(i=>Number.isInteger(i)&&i>=1&&i<=cues.length)||!start||!Number.isFinite(step)||step<0.01){
+     alert('一覧内の開始・終了位置、0以上の開始番号、0.01以上の刻みを指定してください。');return;
+   }
+   const updates=new Map(),used=new Set();
+   for(const [i,item] of cues.entries()){
+     if(isMemoEntry(item))continue;
+     if(i+1<Math.min(first,last)||i+1>Math.max(first,last))used.add(formatCueNumber(item.number));
+     else updates.set(item,formatCueNumber(Number(start)+updates.size*step));
+   }
+   for(const number of updates.values()){
+     if(!number||used.has(number)){alert('番号が不正または重複しています。振り直しを中止しました。');return}
+     used.add(number);
+   }
+   if(!updates.size)return;
+   pushUndoSnapshot();
+   for(const [item,number] of updates)item.number=number;
+   save();renderCueList();renderCueEditor();renderMonitorCueBrowser();
+ };
 }
 function formatCueNumber(value){
  const s=String(value??'').trim();
@@ -2639,8 +2863,52 @@ function formatCueNumber(value){
  if(!Number.isFinite(n) || n<0)return null;
  return n.toFixed(2).padStart(6,'0');
 }
-function nextWholeCueNumber(s){return formatCueNumber((parseFloat(s)||0)+1)||'001.00'}
-newCueBtn.onclick=()=>{pushUndoSnapshot();const last=lastPlayableNumber();cues.push({number:nextWholeCueNumber(last),name:'新規キュー',runs:[]});save();selectCue(cues.length-1)};
+function nextWholeCueNumber(s){
+ const used=new Set(cues.filter(q=>!isMemoEntry(q)).map(q=>formatCueNumber(q.number)));
+ let next=Number(s)+1;
+ if(next===Number(s))return null;
+ while(used.has(formatCueNumber(next))){
+   if(next+1===next)return null;
+   next++;
+ }
+ return formatCueNumber(next);
+}
+function checkAllCues(){
+ const dialog=document.getElementById('checkDialog');
+ const results=document.getElementById('checkResults');
+ results.replaceChildren();
+ const seen=new Set();
+ let total=0;
+ for(const [index,item] of cues.entries()){
+   if(isMemoEntry(item))continue;
+   total++;
+   const number=formatCueNumber(item.number);
+   const messages=cueValidation(index).map(error=>error.device+' ｜ '+error.msg);
+   if(seen.has(number))messages.unshift('CUE番号が重複しています');
+   seen.add(number);
+   if(!item.runs.length)messages.push('運転行なし（確認）');
+   if(!messages.length)continue;
+   const button=document.createElement('button');
+   button.textContent='CUE '+number+' '+(item.name||'')+' ｜ '+messages.join(' ／ ');
+   button.onclick=()=>{
+     dialog.close();
+     selectListItem(index);
+     cueList.children[index]?.scrollIntoView({block:'nearest'});
+     cueEditor.scrollTop=0;
+   };
+   results.append(button);
+ }
+ document.getElementById('checkSummary').textContent='全'+total+'件中、要確認 '+results.childElementCount+'件。事前計算では、再生不可のCUEは全装置の位置を保持します。';
+ dialog.showModal();
+}
+document.getElementById('checkAllBtn').onclick=checkAllCues;
+newCueBtn.onclick=()=>{
+ const number=nextWholeCueNumber(lastPlayableNumber());
+ if(!number){alert('CUE番号を振り直してください。');return}
+ pushUndoSnapshot();
+ cues.push({number,name:'新規CUE',runs:[]});
+ save();selectCue(cues.length-1);
+};
 newMemoBtn.onclick=()=>{
  pushUndoSnapshot();
  const at=Math.max(0,Math.min(cues.length,selectedListIndex+1));
@@ -2772,7 +3040,7 @@ function renderSettings(){
  usageInput.checked=d.enabled===true;
  const restriction=isOtherPermanent(d)?permanentUsageRestriction(d.id):'';
  usageInput.disabled=!!restriction;
- usageReason.textContent=restriction||'OFFでも設定は保持されます。使用ONの装置だけCue選択と初期位置一覧に表示します。断面図には表示しません。';
+ usageReason.textContent=restriction||'OFFでも設定は保持されます。使用ONの装置だけCUE選択と初期位置一覧に表示します。断面図には表示しません。';
  setTitle.textContent=d.id+'　'+(d.itemName||'');
  s_id.value=d.id;s_item.value=d.itemName||'';s_height.value=d.toolHeight||0;s_hang.value=d.hangOffset||0;
  const palette=['#333333','#6f767a','#d9d9d9','#b51f2e','#d97b16','#d6bf28','#3d8b4f','#2e70b8','#7652a3'];
@@ -2805,9 +3073,9 @@ document.getElementById('swapHangingBtn').onclick=()=>{
    return positions.every(p=>Number.isFinite(p)&&p>=+target.machineMin&&p<=+target.machineMax);
  };
  if(!fits(a,b)||!fits(b,a)){
-   alert('入れ替え先の可動範囲を超える位置があります。ラベル・初期位置・Cueを確認してください。');return;
+   alert('入れ替え先の可動範囲を超える位置があります。ラベル・初期位置・CUEを確認してください。');return;
  }
- if(!confirm(`${a.id} と ${b.id} の吊り物設定を入れ替えます。\n${moveMotion?'初期位置・Cueも一緒に移します。':'初期位置・Cueは各装置に残します。'}\n装置固有の可動範囲・速度設定は変更しません。`))return;
+ if(!confirm(`${a.id} と ${b.id} の吊り物設定を入れ替えます。\n${moveMotion?'初期位置・CUEも一緒に移します。':'初期位置・CUEは各装置に残します。'}\n装置固有の可動範囲・速度設定は変更しません。`))return;
  pushUndoSnapshot();
  const pa=hangingPackage(a),pb=hangingPackage(b);
  applyHangingPackage(a,pb);applyHangingPackage(b,pa);
@@ -2981,7 +3249,15 @@ if(window.visualViewport)window.visualViewport.addEventListener('resize',syncTab
 
 document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.getElementById(b.dataset.tab).classList.add('active');
- if(b.dataset.tab==='monitor')setTimeout(()=>{renderMonitorCueBrowser();renderStage(+seek.value||0)},0);
+ if(b.dataset.tab!=='monitor'&&running)pauseBtn.click();
+ if(b.dataset.tab==='monitor')setTimeout(()=>{
+   if(!liveSession){
+     syncMonitorHeaderForCue(selectedCue,cueDuration(cues[selectedCue],selectedCue),+seek.value);
+     updateMonitorValidation();
+   }
+   renderMonitorCueBrowser();renderStage(+seek.value||0);
+ },0);
+ if(b.dataset.tab==='cue'){renderCueList();renderCueEditor()}
  if(b.dataset.tab==='initial')renderInitialBulk();
  if(b.dataset.tab==='settings'){renderDeviceList();renderSettings();}
 });
@@ -3051,7 +3327,7 @@ document.getElementById('projectNameInput').addEventListener('input',e=>{
  scheduleSave();
  refreshProjectInfo();
 });
-openIoBtn.onclick=()=>{refreshProjectInfo();ioModal.classList.add('open');ioModal.setAttribute('aria-hidden','false')};
+openIoBtn.onclick=()=>{flushScheduledSave();renderProjects();refreshProjectInfo();ioModal.classList.add('open');ioModal.setAttribute('aria-hidden','false')};
 closeIoBtn.onclick=()=>{ioModal.classList.remove('open');ioModal.setAttribute('aria-hidden','true')};
 ioModal.addEventListener('click',e=>{if(e.target===ioModal)closeIoBtn.click()});
 document.getElementById('exportShareBtn').addEventListener('click',openShareBox);
